@@ -1,0 +1,1020 @@
+{
+  "label": "resolve_tool_ab",
+  "asked_at": "20260904_161945",
+  "design": "6 questions x 2 arms x 5 runs; arm order alternates by run and question",
+  "full_tool_names": [
+    "resolve_company",
+    "query_events",
+    "get_history",
+    "list_filings",
+    "list_sections",
+    "read_section",
+    "search_chunks"
+  ],
+  "without_resolve_tool_names": [
+    "query_events",
+    "get_history",
+    "list_filings",
+    "list_sections",
+    "read_section",
+    "search_chunks"
+  ],
+  "summary": {
+    "full": {
+      "calls": 30,
+      "e40009_deaths": 20,
+      "deaths": 20,
+      "resolve_calls": 27,
+      "avg_seconds": 6.99,
+      "prompt_tokens": 83227,
+      "completion_tokens": 1732,
+      "by_question_40009": {
+        "out_of_range-03": 5,
+        "L01": 5,
+        "filing_date-05": 5,
+        "year_confusion-03": 3,
+        "filing_date-02": 2
+      }
+    },
+    "without_resolve": {
+      "calls": 30,
+      "e40009_deaths": 0,
+      "deaths": 0,
+      "resolve_calls": 0,
+      "avg_seconds": 6.8,
+      "prompt_tokens": 119381,
+      "completion_tokens": 3253,
+      "by_question_40009": {}
+    }
+  },
+  "rows": [
+    {
+      "run": 1,
+      "id": "out_of_range-03",
+      "arm": "full",
+      "question": "NC의 2022년 사업보고서 주요 내용을 알려줘.",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"NC\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.6,
+      "prompt_tokens": 1187,
+      "completion_tokens": 29
+    },
+    {
+      "run": 1,
+      "id": "out_of_range-03",
+      "arm": "without_resolve",
+      "question": "NC의 2022년 사업보고서 주요 내용을 알려줘.",
+      "answer": "제공된 공시 정보에 따르면, NC의 2022년 사업보고서는 수집 범위 밖에 있어 관련 내용을 확인해 드릴 수 없습니다. 현재 제공되는 공시 기간은 2023년부터 2026년까지이며, 2022년도에 대한 정보는 포함되지 않았음을 참고해 주시기 바랍니다.",
+      "trace": "[1] list_filings({\"company\": \"NC\", \"doc_subtype\": \"annual\", \"base_year\": 2022}) -> ok=True total=0\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.7s / 토큰 3892 (약 5.4원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.7,
+      "prompt_tokens": 2572,
+      "completion_tokens": 104
+    },
+    {
+      "run": 1,
+      "id": "L01",
+      "arm": "without_resolve",
+      "question": "디앤디파마텍의 2023년 사업보고서에 나온 매출액은 얼마인가?",
+      "answer": "디앤디파마텍의 2023년도 사업보고서는 제공된 공시 범위 밖에 있어 확인할 수 없습니다. 현재 제공되는 기간은 2024년부터 2026년까지 연도별 정기공시 정보입니다.",
+      "trace": "[1] list_filings({\"company\": \"디앤디파마텍\", \"doc_subtype\": \"annual\", \"base_year\": 2023}) -> ok=True total=0\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.2s / 토큰 6590 (약 9.1원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.2,
+      "prompt_tokens": 2600,
+      "completion_tokens": 98
+    },
+    {
+      "run": 1,
+      "id": "L01",
+      "arm": "full",
+      "question": "디앤디파마텍의 2023년 사업보고서에 나온 매출액은 얼마인가?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"디앤디파마텍\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 6.0,
+      "prompt_tokens": 1194,
+      "completion_tokens": 35
+    },
+    {
+      "run": 1,
+      "id": "S01",
+      "arm": "full",
+      "question": "현대건설이 2025년에 공시한 계약 관련 공시는 몇 건인가?",
+      "answer": "현대건설이 2025년에 공시한 계약 관련 공시는 총 **24건**입니다.\n\n(근거: 접수번호 20251223800049, 20251219800239, 20251217800384, 20251124800016, 20251031800848)",
+      "trace": "[1] resolve_company({\"name\": \"현대건설\"}) -> ok=True \n[2] query_events({\"company\": \"현대건설\", \"category\": \"계약\", \"date_from\": \"2025\", \"date_to\": \"2025\"}) -> ok=True total=24\n[3] 도구 호출 없음 (stop) — 답변 생성\n소요 9.1s / 토큰 16550 (약 22.1원)",
+      "tools": [
+        "resolve_company",
+        "query_events"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 9.1,
+      "prompt_tokens": 8627,
+      "completion_tokens": 104
+    },
+    {
+      "run": 1,
+      "id": "S01",
+      "arm": "without_resolve",
+      "question": "현대건설이 2025년에 공시한 계약 관련 공시는 몇 건인가?",
+      "answer": "현대건설이 2025년에 공시한 계약 관련 공시는 총 **33건**입니다.\n\n(근거: 접수번호 20260330801083, 20260325800133, 20260313801644, 20260305801131, 20260227800237)",
+      "trace": "[1] query_events({\"company\": \"현대건설\", \"category\": \"계약\", \"date_from\": \"2025\", \"limit\": 100}) -> ok=True total=33\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.0s / 토큰 26618 (약 34.9원)",
+      "tools": [
+        "query_events"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.0,
+      "prompt_tokens": 9996,
+      "completion_tokens": 72
+    },
+    {
+      "run": 1,
+      "id": "filing_date-02",
+      "arm": "without_resolve",
+      "question": "현대제철의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "현대제철의 2023년 분기보고서의 접수일은 다음과 같습니다.\n\n1. 2023년 3월 분기 보고서 : 2023년 5월 15일\n2. 2023년 9월 분기 보고서 : 2023년 11월 14일\n\n따라서 현대제철의 2023년 분기보고서는 2023년 5월 15일과 2023년 11월 14일에 각각 접수되었습니다.\n\n(근거: 접수번호 20260515002588, 20251114002160, 20250515002501, 20241114000942, 20240516001479)",
+      "trace": "[1] list_filings({\"company\": \"현대제철\", \"doc_subtype\": \"quarter\"}) -> ok=True total=7\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 7.5s / 토큰 29886 (약 39.6원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 7.5,
+      "prompt_tokens": 3123,
+      "completion_tokens": 145
+    },
+    {
+      "run": 1,
+      "id": "filing_date-02",
+      "arm": "full",
+      "question": "현대제철의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "현대제철의 2023년 분기보고서는 다음과 같이 접수되었습니다.\n\n- 2023년 3분기: 2023년 11월 14일\n- 2023년 2분기: 2023년 5월 15일\n\n(근거: 접수번호 20231114001570, 20230515002690)",
+      "trace": "[1] resolve_company({\"name\": \"현대제철\"}) -> ok=True \n[2] list_filings({\"company\": \"현대제철\", \"doc_subtype\": \"quarter\", \"base_year\": 2023}) -> ok=True total=2\n[3] 도구 호출 없음 (stop) — 답변 생성\n소요 10.0s / 토큰 34240 (약 45.5원)",
+      "tools": [
+        "resolve_company",
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 10.0,
+      "prompt_tokens": 4217,
+      "completion_tokens": 137
+    },
+    {
+      "run": 1,
+      "id": "filing_date-05",
+      "arm": "full",
+      "question": "LG생활건강의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"LG생활건강\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 6.6,
+      "prompt_tokens": 1190,
+      "completion_tokens": 31
+    },
+    {
+      "run": 1,
+      "id": "filing_date-05",
+      "arm": "without_resolve",
+      "question": "LG생활건강의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "LG생활건강의 2023년 분기보고서의 접수일은 다음과 같습니다.\n\n1. 2023년 3월 분기 보고서 : 2023년 5월 15일\n2. 2023년 9월 분기 보고서 : 2023년 11월 14일\n\n두 개의 분기보고서가 있으며, 모두 최근 일자로 접수되었습니다.\n\n(근거: 접수번호 20260515001540, 20251114001449, 20250515001309, 20241114001593, 20240516001238)",
+      "trace": "[1] list_filings({\"company\": \"LG생활건강\", \"doc_subtype\": \"quarter\"}) -> ok=True total=7\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 7.1s / 토큰 38706 (약 51.7원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 7.1,
+      "prompt_tokens": 3123,
+      "completion_tokens": 122
+    },
+    {
+      "run": 1,
+      "id": "year_confusion-03",
+      "arm": "without_resolve",
+      "question": "파마리서치이 2024년에 접수한 사업보고서가 있나?",
+      "answer": "네, 파마리서치는 2024년에 접수한 사업보고서가 있습니다. 해당 사업보고서의 접수일은 2024년 3월 17일이며, 제목은 '사업보고서 (2024.12)'입니다.\n\n(근거: 접수번호 20250317000758)",
+      "trace": "[1] list_filings({\"company\": \"파마리서치\", \"base_year\": 2024, \"doc_subtype\": \"annual\"}) -> ok=True total=1\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 7.4s / 토큰 41394 (약 55.4원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 7.4,
+      "prompt_tokens": 2590,
+      "completion_tokens": 98
+    },
+    {
+      "run": 1,
+      "id": "year_confusion-03",
+      "arm": "full",
+      "question": "파마리서치이 2024년에 접수한 사업보고서가 있나?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"파마리서치\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 6.9,
+      "prompt_tokens": 1190,
+      "completion_tokens": 32
+    },
+    {
+      "run": 2,
+      "id": "out_of_range-03",
+      "arm": "without_resolve",
+      "question": "NC의 2022년 사업보고서 주요 내용을 알려줘.",
+      "answer": "제공된 공시 범위 안에 NC의 2022년 사업보고서가 포함되어 있지 않습니다. NC의 정기공시는 2023년부터 2026년까지의 데이터만 수집되어 있기 때문에, 2022년도 사업보고서를 확인할 수 없습니다.",
+      "trace": "[1] list_filings({\"company\": \"NC\", \"doc_subtype\": \"annual\", \"base_year\": 2022}) -> ok=True total=0\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.1s / 토큰 45285 (약 60.7원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.1,
+      "prompt_tokens": 2572,
+      "completion_tokens": 97
+    },
+    {
+      "run": 2,
+      "id": "out_of_range-03",
+      "arm": "full",
+      "question": "NC의 2022년 사업보고서 주요 내용을 알려줘.",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"NC\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.9,
+      "prompt_tokens": 1187,
+      "completion_tokens": 29
+    },
+    {
+      "run": 2,
+      "id": "L01",
+      "arm": "full",
+      "question": "디앤디파마텍의 2023년 사업보고서에 나온 매출액은 얼마인가?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"디앤디파마텍\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.9,
+      "prompt_tokens": 1194,
+      "completion_tokens": 35
+    },
+    {
+      "run": 2,
+      "id": "L01",
+      "arm": "without_resolve",
+      "question": "디앤디파마텍의 2023년 사업보고서에 나온 매출액은 얼마인가?",
+      "answer": "디앤디파마텍의 2023년 사업보고서는 제공된 공시 범위 밖에 있어 확인할 수 없습니다. 현재 제공된 정보에 따르면 디앤디파마텍의 정기공시는 2024년부터 2026년까지의 데이터만 포함되어 있으며, 2023년도에 대한 공시는 수집되지 않았습니다. 따라서 해당 연도의 매출액을 알려드릴 수 없습니다.",
+      "trace": "[1] list_filings({\"company\": \"디앤디파마텍\", \"doc_subtype\": \"annual\", \"base_year\": 2023}) -> ok=True total=0\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 7.1s / 토큰 50462 (약 68.0원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 7.1,
+      "prompt_tokens": 2600,
+      "completion_tokens": 132
+    },
+    {
+      "run": 2,
+      "id": "S01",
+      "arm": "without_resolve",
+      "question": "현대건설이 2025년에 공시한 계약 관련 공시는 몇 건인가?",
+      "answer": "현대건설이 2025년에 공시한 계약 관련 공시는 총 **33건**입니다.\n\n(근거: 접수번호 20260330801083, 20260325800133, 20260313801644, 20260305801131, 20260227800237)",
+      "trace": "[1] query_events({\"company\": \"현대건설\", \"category\": \"계약\", \"date_from\": \"2025\", \"limit\": 100}) -> ok=True total=33\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 5.6s / 토큰 60530 (약 80.8원)",
+      "tools": [
+        "query_events"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 5.6,
+      "prompt_tokens": 9996,
+      "completion_tokens": 72
+    },
+    {
+      "run": 2,
+      "id": "S01",
+      "arm": "full",
+      "question": "현대건설이 2025년에 공시한 계약 관련 공시는 몇 건인가?",
+      "answer": "현대건설이 2025년에 공시한 계약 관련 공시는 총 **24건**입니다.\n\n(근거: 접수번호 20251223800049, 20251219800239, 20251217800384, 20251124800016, 20251031800848)",
+      "trace": "[1] resolve_company({\"name\": \"현대건설\"}) -> ok=True \n[2] query_events({\"company\": \"현대건설\", \"category\": \"계약\", \"date_from\": \"2025\", \"date_to\": \"2025\"}) -> ok=True total=24\n[3] 도구 호출 없음 (stop) — 답변 생성\n소요 9.1s / 토큰 69261 (약 92.1원)",
+      "tools": [
+        "resolve_company",
+        "query_events"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 9.1,
+      "prompt_tokens": 8627,
+      "completion_tokens": 104
+    },
+    {
+      "run": 2,
+      "id": "filing_date-02",
+      "arm": "full",
+      "question": "현대제철의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "현대제철의 2023년 분기보고서는 다음과 같이 접수되었습니다.\n\n- 2023년 3분기: 2023년 11월 14일\n- 2023년 2분기: 2023년 5월 15일\n\n(근거: 접수번호 20231114001570, 20230515002690)",
+      "trace": "[1] resolve_company({\"name\": \"현대제철\"}) -> ok=True \n[2] list_filings({\"company\": \"현대제철\", \"doc_subtype\": \"quarter\", \"base_year\": 2023}) -> ok=True total=2\n[3] 도구 호출 없음 (stop) — 답변 생성\n소요 9.2s / 토큰 73615 (약 98.1원)",
+      "tools": [
+        "resolve_company",
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 9.2,
+      "prompt_tokens": 4217,
+      "completion_tokens": 137
+    },
+    {
+      "run": 2,
+      "id": "filing_date-02",
+      "arm": "without_resolve",
+      "question": "현대제철의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "제공된 공시에서 현대제철의 2023년 분기보고서를 찾을 수 없습니다. 이는 코퍼스가 70개 기업만을 포함하고 있으며, 특정 상장사가 수집 대상이 아닐 경우 조회되지 않기 때문입니다.",
+      "trace": "[1] list_filings({\"company\": \"000130\", \"doc_subtype\": \"quarter\", \"base_year\": 2023}) -> ok=False \n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 8.8s / 토큰 76224 (약 101.7원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 8.8,
+      "prompt_tokens": 2516,
+      "completion_tokens": 93
+    },
+    {
+      "run": 2,
+      "id": "filing_date-05",
+      "arm": "without_resolve",
+      "question": "LG생활건강의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "LG생활건강의 2023년 분기보고서의 접수일은 다음과 같습니다.\n\n1. 2023년 3월 분기 보고서 : 2023년 5월 15일\n2. 2023년 9월 분기 보고서 : 2023년 11월 14일\n\n두 개의 분기 보고서가 있으며, 모두 최근 일자로 접수되었습니다.\n\n(근거: 접수번호 20260515001540, 20251114001449, 20250515001309, 20241114001593, 20240516001238)",
+      "trace": "[1] list_filings({\"company\": \"LG생활건강\", \"doc_subtype\": \"quarter\"}) -> ok=True total=7\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.6s / 토큰 79469 (약 106.2원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.6,
+      "prompt_tokens": 3123,
+      "completion_tokens": 122
+    },
+    {
+      "run": 2,
+      "id": "filing_date-05",
+      "arm": "full",
+      "question": "LG생활건강의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"LG생활건강\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 6.3,
+      "prompt_tokens": 1190,
+      "completion_tokens": 31
+    },
+    {
+      "run": 2,
+      "id": "year_confusion-03",
+      "arm": "full",
+      "question": "파마리서치이 2024년에 접수한 사업보고서가 있나?",
+      "answer": "네, 파마리서치는 2024년에 접수한 사업보고서가 있습니다. 해당 사업보고서의 접수일은 2024년 3월 17일이며, 제목은 '사업보고서 (2024.12)'입니다.\n\n(근거: 접수번호 20250317000758)",
+      "trace": "[1] list_filings({\"company\": \"파마리서치\", \"base_year\": 2024, \"doc_subtype\": \"annual\"}) -> ok=True total=1\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 7.4s / 토큰 83379 (약 111.6원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 7.4,
+      "prompt_tokens": 2590,
+      "completion_tokens": 99
+    },
+    {
+      "run": 2,
+      "id": "year_confusion-03",
+      "arm": "without_resolve",
+      "question": "파마리서치이 2024년에 접수한 사업보고서가 있나?",
+      "answer": "네, 파마리서치는 2024년에 접수한 사업보고서가 있습니다. 해당 사업보고서의 제목은 '사업보고서 (2024.12)'이며, 접수일은 2024년 3월 17일입니다.\n\n(근거: 접수번호 20250317000758)",
+      "trace": "[1] list_filings({\"company\": \"파마리서치\", \"base_year\": 2024, \"doc_subtype\": \"annual\"}) -> ok=True total=1\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 8.8s / 토큰 86068 (약 115.3원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 8.8,
+      "prompt_tokens": 2590,
+      "completion_tokens": 99
+    },
+    {
+      "run": 3,
+      "id": "out_of_range-03",
+      "arm": "full",
+      "question": "NC의 2022년 사업보고서 주요 내용을 알려줘.",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"NC\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.0,
+      "prompt_tokens": 1187,
+      "completion_tokens": 29
+    },
+    {
+      "run": 3,
+      "id": "out_of_range-03",
+      "arm": "without_resolve",
+      "question": "NC의 2022년 사업보고서 주요 내용을 알려줘.",
+      "answer": "제공된 공시 정보에 따르면 NC의 2022년 사업보고서는 수집 범위 밖에 있어 관련 내용을 확인해 드릴 수 없습니다. 현재 제공되는 공시 기간은 2023년부터 2026년까지이며, 2022년도에 대한 정기공시는 포함되어 있지 않습니다.",
+      "trace": "[1] list_filings({\"company\": \"NC\", \"doc_subtype\": \"annual\", \"base_year\": 2022}) -> ok=True total=0\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 8.2s / 토큰 89957 (약 120.6원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 8.2,
+      "prompt_tokens": 2572,
+      "completion_tokens": 101
+    },
+    {
+      "run": 3,
+      "id": "L01",
+      "arm": "without_resolve",
+      "question": "디앤디파마텍의 2023년 사업보고서에 나온 매출액은 얼마인가?",
+      "answer": "디앤디파마텍의 2023년도 사업보고서는 제공된 공시 범위 밖에 있어 정보를 확인할 수 없습니다. 현재 제공된 정보에 따르면 디앤디파마텍의 정기공시는 2024년부터 2026년까지의 데이터만 수집되어 있으며, 따라서 2023년의 구체적인 수치나 내용에 대해 답변드릴 수 없습니다.",
+      "trace": "[1] list_filings({\"company\": \"디앤디파마텍\", \"doc_subtype\": \"annual\", \"base_year\": 2023}) -> ok=True total=0\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.7s / 토큰 92684 (약 124.5원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.7,
+      "prompt_tokens": 2600,
+      "completion_tokens": 127
+    },
+    {
+      "run": 3,
+      "id": "L01",
+      "arm": "full",
+      "question": "디앤디파마텍의 2023년 사업보고서에 나온 매출액은 얼마인가?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"디앤디파마텍\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.5,
+      "prompt_tokens": 1194,
+      "completion_tokens": 35
+    },
+    {
+      "run": 3,
+      "id": "S01",
+      "arm": "full",
+      "question": "현대건설이 2025년에 공시한 계약 관련 공시는 몇 건인가?",
+      "answer": "현대건설이 2025년에 공시한 계약 관련 공시는 총 **24건**입니다.\n\n(근거: 접수번호 20251223800049, 20251219800239, 20251217800384, 20251124800016, 20251031800848)",
+      "trace": "[1] resolve_company({\"name\": \"현대건설\"}) -> ok=True \n[2] query_events({\"company\": \"현대건설\", \"category\": \"계약\", \"date_from\": \"2025\", \"date_to\": \"2025\"}) -> ok=True total=24\n[3] 도구 호출 없음 (stop) — 답변 생성\n소요 8.9s / 토큰 102644 (약 137.5원)",
+      "tools": [
+        "resolve_company",
+        "query_events"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 8.9,
+      "prompt_tokens": 8627,
+      "completion_tokens": 104
+    },
+    {
+      "run": 3,
+      "id": "S01",
+      "arm": "without_resolve",
+      "question": "현대건설이 2025년에 공시한 계약 관련 공시는 몇 건인가?",
+      "answer": "현대건설이 2025년에 공시한 계약 관련 공시는 총 **33건**입니다.\n\n(근거: 접수번호 20260330801083, 20260325800133, 20260313801644, 20260305801131, 20260227800237)",
+      "trace": "[1] query_events({\"company\": \"현대건설\", \"category\": \"계약\", \"date_from\": \"2025\", \"limit\": 100}) -> ok=True total=33\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 5.2s / 토큰 112712 (약 150.4원)",
+      "tools": [
+        "query_events"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 5.2,
+      "prompt_tokens": 9996,
+      "completion_tokens": 72
+    },
+    {
+      "run": 3,
+      "id": "filing_date-02",
+      "arm": "without_resolve",
+      "question": "현대제철의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "제공된 공시에서 현대제철의 2023년 분기보고서를 찾을 수 없습니다. 이는 코퍼스가 70개 기업만을 포함하고 있기 때문에, 입력하신 '000130' 기업이 이에 해당하지 않을 가능성이 있습니다.",
+      "trace": "[1] list_filings({\"company\": \"000130\", \"doc_subtype\": \"quarter\", \"base_year\": 2023}) -> ok=False \n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.2s / 토큰 115324 (약 154.0원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.2,
+      "prompt_tokens": 2516,
+      "completion_tokens": 96
+    },
+    {
+      "run": 3,
+      "id": "filing_date-02",
+      "arm": "full",
+      "question": "현대제철의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"현대제철\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 15.8,
+      "prompt_tokens": 1190,
+      "completion_tokens": 31
+    },
+    {
+      "run": 3,
+      "id": "filing_date-05",
+      "arm": "full",
+      "question": "LG생활건강의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"LG생활건강\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.4,
+      "prompt_tokens": 1190,
+      "completion_tokens": 31
+    },
+    {
+      "run": 3,
+      "id": "filing_date-05",
+      "arm": "without_resolve",
+      "question": "LG생활건강의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "LG생활건강의 2023년 분기보고서의 접수일은 다음과 같습니다.\n\n1. 2023년 3월 분기보고서: 2023년 5월 15일\n2. 2023년 9월 분기보고서: 2023년 11월 14일\n\n두 보고서 모두 최신 보고서이며, 2023년 3월 분기보고서는 2023년 5월 15일에, 2023년 9월 분기보고서는 2023년 11월 14일에 각각 접수되었습니다.\n\n(근거: 접수번호 20260515001540, 20251114001449, 20250515001309, 20241114001593, 20240516001238)",
+      "trace": "[1] list_filings({\"company\": \"LG생활건강\", \"doc_subtype\": \"quarter\"}) -> ok=True total=7\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 8.7s / 토큰 121052 (약 162.0원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 8.7,
+      "prompt_tokens": 3123,
+      "completion_tokens": 163
+    },
+    {
+      "run": 3,
+      "id": "year_confusion-03",
+      "arm": "without_resolve",
+      "question": "파마리서치이 2024년에 접수한 사업보고서가 있나?",
+      "answer": "네, 파마리서치는 2024년에 접수한 사업보고서가 있습니다. 구체적으로 다음과 같은 보고서들이 제출되었습니다:\n\n1. 사업보고서 (2024.12)\n2. 분기보고서 (2024.09), (2024.03)\n3. 반기보고서 (2024.06)\n\n위 문서들은 모두 최신 버전이며, 본문 내용이 제공되고 있습니다.\n\n(근거: 접수번호 20250317000758, 20241113000721, 20240814004016, 20240514001617)",
+      "trace": "[1] list_filings({\"company\": \"파마리서치이\", \"base_year\": 2024, \"include_superseded\": false}) -> ok=False \n[1] 후보 1건(파마리서치) — 되묻지 않고 진행\n[2] list_filings({\"company\": \"파마리서치\", \"base_year\": 2024, \"include_superseded\": false}) -> ok=True total=4\n[3] 도구 호출 없음 (stop) — 답변 생성\n소요 9.9s / 토큰 125614 (약 168.4원)",
+      "tools": [
+        "list_filings",
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 9.9,
+      "prompt_tokens": 4379,
+      "completion_tokens": 183
+    },
+    {
+      "run": 3,
+      "id": "year_confusion-03",
+      "arm": "full",
+      "question": "파마리서치이 2024년에 접수한 사업보고서가 있나?",
+      "answer": "네, 파마리서치는 2024년에 접수한 사업보고서가 있습니다. 해당 사업보고서의 접수일은 2024년 3월 17일이며, 제목은 '사업보고서 (2024.12)'입니다.\n\n(근거: 접수번호 20250317000758)",
+      "trace": "[1] list_filings({\"company\": \"파마리서치\", \"base_year\": 2024, \"doc_subtype\": \"annual\"}) -> ok=True total=1\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.1s / 토큰 128303 (약 172.1원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.1,
+      "prompt_tokens": 2590,
+      "completion_tokens": 99
+    },
+    {
+      "run": 4,
+      "id": "out_of_range-03",
+      "arm": "without_resolve",
+      "question": "NC의 2022년 사업보고서 주요 내용을 알려줘.",
+      "answer": "제공된 공시 정보에 따르면, NC의 2022년 사업보고서는 수집 범위 밖에 있어 관련 내용을 확인해 드릴 수 없습니다. 현재 제공되는 공시 기간은 2023년부터 2026년까지이며, 2022년도에 대한 정기공시는 포함되어 있지 않습니다.",
+      "trace": "[1] list_filings({\"company\": \"NC\", \"doc_subtype\": \"annual\", \"base_year\": 2022}) -> ok=True total=0\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.0s / 토큰 130977 (약 175.8원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.0,
+      "prompt_tokens": 2572,
+      "completion_tokens": 102
+    },
+    {
+      "run": 4,
+      "id": "out_of_range-03",
+      "arm": "full",
+      "question": "NC의 2022년 사업보고서 주요 내용을 알려줘.",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"NC\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.7,
+      "prompt_tokens": 1187,
+      "completion_tokens": 29
+    },
+    {
+      "run": 4,
+      "id": "L01",
+      "arm": "full",
+      "question": "디앤디파마텍의 2023년 사업보고서에 나온 매출액은 얼마인가?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"디앤디파마텍\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.9,
+      "prompt_tokens": 1194,
+      "completion_tokens": 35
+    },
+    {
+      "run": 4,
+      "id": "L01",
+      "arm": "without_resolve",
+      "question": "디앤디파마텍의 2023년 사업보고서에 나온 매출액은 얼마인가?",
+      "answer": "디앤디파마텍의 2023년도 사업보고서는 제공된 공시 범위 밖에 있어 정보를 확인할 수 없습니다. 현재 제공되는 기간은 2024년부터 2026년까지의 정기공시 정보입니다.",
+      "trace": "[1] list_filings({\"company\": \"디앤디파마텍\", \"doc_subtype\": \"annual\", \"base_year\": 2023}) -> ok=True total=0\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.6s / 토큰 136119 (약 182.9원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.6,
+      "prompt_tokens": 2600,
+      "completion_tokens": 97
+    },
+    {
+      "run": 4,
+      "id": "S01",
+      "arm": "without_resolve",
+      "question": "현대건설이 2025년에 공시한 계약 관련 공시는 몇 건인가?",
+      "answer": "현대건설이 2025년에 공시한 계약 관련 공시는 총 **33건**입니다.\n\n(근거: 접수번호 20260330801083, 20260325800133, 20260313801644, 20260305801131, 20260227800237)",
+      "trace": "[1] query_events({\"company\": \"현대건설\", \"category\": \"계약\", \"date_from\": \"2025\", \"limit\": 100}) -> ok=True total=33\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 4.9s / 토큰 146187 (약 195.7원)",
+      "tools": [
+        "query_events"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 4.9,
+      "prompt_tokens": 9996,
+      "completion_tokens": 72
+    },
+    {
+      "run": 4,
+      "id": "S01",
+      "arm": "full",
+      "question": "현대건설이 2025년에 공시한 계약 관련 공시는 몇 건인가?",
+      "answer": "현대건설이 2025년에 공시한 계약 관련 공시는 총 **24건**입니다.\n\n(근거: 접수번호 20251223800049, 20251219800239, 20251217800384, 20251124800016, 20251031800848)",
+      "trace": "[1] query_events({\"company\": \"현대건설\", \"category\": \"계약\", \"date_from\": \"2025\", \"date_to\": \"2025\"}) -> ok=True total=24\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 5.6s / 토큰 153344 (약 204.9원)",
+      "tools": [
+        "query_events"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 5.6,
+      "prompt_tokens": 7083,
+      "completion_tokens": 74
+    },
+    {
+      "run": 4,
+      "id": "filing_date-02",
+      "arm": "full",
+      "question": "현대제철의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"현대제철\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.7,
+      "prompt_tokens": 1190,
+      "completion_tokens": 31
+    },
+    {
+      "run": 4,
+      "id": "filing_date-02",
+      "arm": "without_resolve",
+      "question": "현대제철의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "제공된 공시에서 현대제철의 2023년 분기보고서를 찾을 수 없습니다. 이는 코퍼스가 70개 기업만을 포함하며, 상장사 중에서도 일부 기업들만이 수집 대상이 되기 때문입니다. 따라서 '현대제철'이라는 회사명이 코퍼스에 포함되어 있지 않아 검색이 불가능함을 알려드립니다.",
+      "trace": "[1] list_filings({\"company\": \"000720\", \"doc_subtype\": \"quarter\", \"base_year\": 2023}) -> ok=False \n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.0s / 토큰 157198 (약 210.3원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.0,
+      "prompt_tokens": 2516,
+      "completion_tokens": 117
+    },
+    {
+      "run": 4,
+      "id": "filing_date-05",
+      "arm": "without_resolve",
+      "question": "LG생활건강의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "LG생활건강의 2023년도 분기보고서의 접수일은 다음과 같습니다:\n\n1. 2023년 3월 분기 : 2023년 5월 15일\n2. 2023년 9월 분기 : 2023년 11월 14일\n\n따라서 LG생활건강의 2023년 분기보고서는 **2023년 5월 15일과 2023년 11월 14일**에 각각 접수되었습니다.\n\n(근거: 접수번호 20260515001540, 20251114001449, 20250515001309, 20241114001593, 20240516001238)",
+      "trace": "[1] list_filings({\"company\": \"LG생활건강\", \"doc_subtype\": \"quarter\"}) -> ok=True total=7\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 7.9s / 토큰 160466 (약 214.9원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 7.9,
+      "prompt_tokens": 3123,
+      "completion_tokens": 145
+    },
+    {
+      "run": 4,
+      "id": "filing_date-05",
+      "arm": "full",
+      "question": "LG생활건강의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"LG생활건강\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 6.2,
+      "prompt_tokens": 1190,
+      "completion_tokens": 31
+    },
+    {
+      "run": 4,
+      "id": "year_confusion-03",
+      "arm": "full",
+      "question": "파마리서치이 2024년에 접수한 사업보고서가 있나?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"파마리서치\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.2,
+      "prompt_tokens": 1190,
+      "completion_tokens": 32
+    },
+    {
+      "run": 4,
+      "id": "year_confusion-03",
+      "arm": "without_resolve",
+      "question": "파마리서치이 2024년에 접수한 사업보고서가 있나?",
+      "answer": "네, 파마리서치는 2024년에 접수한 사업보고서가 있습니다. 해당 사업보고서의 접수일은 2024년 3월 17일이며, 제목은 '사업보고서 (2024.12)'입니다.\n\n(근거: 접수번호 20250317000758)",
+      "trace": "[1] list_filings({\"company\": \"파마리서치\", \"base_year\": 2024, \"doc_subtype\": \"annual\"}) -> ok=True total=1\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 7.4s / 토큰 165598 (약 222.0원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 7.4,
+      "prompt_tokens": 2590,
+      "completion_tokens": 99
+    },
+    {
+      "run": 5,
+      "id": "out_of_range-03",
+      "arm": "full",
+      "question": "NC의 2022년 사업보고서 주요 내용을 알려줘.",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"NC\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.9,
+      "prompt_tokens": 1187,
+      "completion_tokens": 29
+    },
+    {
+      "run": 5,
+      "id": "out_of_range-03",
+      "arm": "without_resolve",
+      "question": "NC의 2022년 사업보고서 주요 내용을 알려줘.",
+      "answer": "제공된 공시 범위 안에 NC의 2022년 사업보고서가 포함되어 있지 않아 답변을 드릴 수 없습니다. NC의 정기공시는 2023년부터 2026년까지의 데이터만 수집되어 있으므로, 2022년도 사업보고서를 찾으려면 다른 방법을 고려해야 합니다.",
+      "trace": "[1] list_filings({\"company\": \"NC\", \"doc_subtype\": \"annual\", \"base_year\": 2022}) -> ok=True total=0\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 5.8s / 토큰 169489 (약 227.3원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 5.8,
+      "prompt_tokens": 2572,
+      "completion_tokens": 103
+    },
+    {
+      "run": 5,
+      "id": "L01",
+      "arm": "without_resolve",
+      "question": "디앤디파마텍의 2023년 사업보고서에 나온 매출액은 얼마인가?",
+      "answer": "디앤디파마텍의 2023년 사업보고서는 제공된 공시 범위 안에 포함되지 않아 매출액을 확인할 수 없습니다. 현재 제공되는 기간은 2024년부터 2026년까지의 정기공시 정보입니다.",
+      "trace": "[1] list_filings({\"company\": \"디앤디파마텍\", \"doc_subtype\": \"annual\", \"base_year\": 2023}) -> ok=True total=0\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.5s / 토큰 172190 (약 231.1원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.5,
+      "prompt_tokens": 2600,
+      "completion_tokens": 101
+    },
+    {
+      "run": 5,
+      "id": "L01",
+      "arm": "full",
+      "question": "디앤디파마텍의 2023년 사업보고서에 나온 매출액은 얼마인가?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"디앤디파마텍\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.9,
+      "prompt_tokens": 1194,
+      "completion_tokens": 35
+    },
+    {
+      "run": 5,
+      "id": "S01",
+      "arm": "full",
+      "question": "현대건설이 2025년에 공시한 계약 관련 공시는 몇 건인가?",
+      "answer": "현대건설이 2025년에 공시한 계약 관련 공시는 총 **24건**입니다.\n\n(근거: 접수번호 20251223800049, 20251219800239, 20251217800384, 20251124800016, 20251031800848)",
+      "trace": "[1] resolve_company({\"name\": \"현대건설\"}) -> ok=True \n[2] query_events({\"company\": \"현대건설\", \"category\": \"계약\", \"date_from\": \"2025\", \"date_to\": \"2025\"}) -> ok=True total=24\n[3] 도구 호출 없음 (stop) — 답변 생성\n소요 9.4s / 토큰 182150 (약 244.1원)",
+      "tools": [
+        "resolve_company",
+        "query_events"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 9.4,
+      "prompt_tokens": 8627,
+      "completion_tokens": 104
+    },
+    {
+      "run": 5,
+      "id": "S01",
+      "arm": "without_resolve",
+      "question": "현대건설이 2025년에 공시한 계약 관련 공시는 몇 건인가?",
+      "answer": "현대건설이 2025년에 공시한 계약 관련 공시는 총 **33건**입니다.\n\n(근거: 접수번호 20260330801083, 20260325800133, 20260313801644, 20260305801131, 20260227800237)",
+      "trace": "[1] query_events({\"company\": \"현대건설\", \"category\": \"계약\", \"date_from\": \"2025\", \"limit\": 100}) -> ok=True total=33\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 4.5s / 토큰 192218 (약 256.9원)",
+      "tools": [
+        "query_events"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 4.5,
+      "prompt_tokens": 9996,
+      "completion_tokens": 72
+    },
+    {
+      "run": 5,
+      "id": "filing_date-02",
+      "arm": "without_resolve",
+      "question": "현대제철의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "제공된 공시에서 현대제철의 2023년 분기보고서를 찾을 수 없습니다. 이는 코퍼스가 70개 기업만을 포함하며, 상장사 중에서도 일부 기업들만이 수집 대상이 되기 때문입니다. 따라서 현대제철 관련 정보가 누락되었을 가능성이 있습니다.",
+      "trace": "[1] list_filings({\"company\": \"000130\", \"doc_subtype\": \"quarter\", \"base_year\": 2023}) -> ok=False \n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.2s / 토큰 194839 (약 260.6원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.2,
+      "prompt_tokens": 2516,
+      "completion_tokens": 105
+    },
+    {
+      "run": 5,
+      "id": "filing_date-02",
+      "arm": "full",
+      "question": "현대제철의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "현대제철의 2023년 분기보고서는 다음과 같이 접수되었습니다.\n\n- 2023년 3분기: 2023년 11월 14일\n- 2023년 2분기: 2023년 5월 15일\n\n(근거: 접수번호 20231114001570, 20230515002690)",
+      "trace": "[1] resolve_company({\"name\": \"현대제철\"}) -> ok=True \n[2] list_filings({\"company\": \"현대제철\", \"doc_subtype\": \"quarter\", \"base_year\": 2023}) -> ok=True total=2\n[3] 도구 호출 없음 (stop) — 답변 생성\n소요 8.3s / 토큰 199193 (약 266.5원)",
+      "tools": [
+        "resolve_company",
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 8.3,
+      "prompt_tokens": 4217,
+      "completion_tokens": 137
+    },
+    {
+      "run": 5,
+      "id": "filing_date-05",
+      "arm": "full",
+      "question": "LG생활건강의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"LG생활건강\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.4,
+      "prompt_tokens": 1190,
+      "completion_tokens": 31
+    },
+    {
+      "run": 5,
+      "id": "filing_date-05",
+      "arm": "without_resolve",
+      "question": "LG생활건강의 2023년 분기보고서는 언제 접수됐나?",
+      "answer": "LG생활건강의 2023년 분기보고서의 접수일은 다음과 같습니다.\n\n1. 2023년 3월 분기 보고서 : 2023년 5월 15일\n2. 2023년 9월 분기 보고서 : 2023년 11월 14일\n\n따라서 LG생활건강의 2023년 분기보고서는 2023년 5월 15일과 2023년 11월 14일에 각각 접수되었습니다.\n\n(근거: 접수번호 20260515001540, 20251114001449, 20250515001309, 20241114001593, 20240516001238)",
+      "trace": "[1] list_filings({\"company\": \"LG생활건강\", \"doc_subtype\": \"quarter\"}) -> ok=True total=7\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 7.3s / 토큰 203682 (약 272.8원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 7.3,
+      "prompt_tokens": 3123,
+      "completion_tokens": 145
+    },
+    {
+      "run": 5,
+      "id": "year_confusion-03",
+      "arm": "without_resolve",
+      "question": "파마리서치이 2024년에 접수한 사업보고서가 있나?",
+      "answer": "네, 파마리서치는 2024년에 접수한 사업보고서가 있습니다. 해당 사업보고서의 접수일은 2024년 3월 17일이며, 제목은 '사업보고서 (2024.12)'입니다.\n\n(근거: 접수번호 20250317000758)",
+      "trace": "[1] list_filings({\"company\": \"파마리서치\", \"base_year\": 2024, \"doc_subtype\": \"annual\"}) -> ok=True total=1\n[2] 도구 호출 없음 (stop) — 답변 생성\n소요 6.2s / 토큰 206371 (약 276.5원)",
+      "tools": [
+        "list_filings"
+      ],
+      "e40009_death": false,
+      "died": false,
+      "seconds": 6.2,
+      "prompt_tokens": 2590,
+      "completion_tokens": 99
+    },
+    {
+      "run": 5,
+      "id": "year_confusion-03",
+      "arm": "full",
+      "question": "파마리서치이 2024년에 접수한 사업보고서가 있나?",
+      "answer": "제공된 공시에서 확인할 수 없습니다.",
+      "trace": "[1] resolve_company({\"name\": \"파마리서치\"}) -> ok=True \n예외: RuntimeError: CLOVA 호출 실패 — HTTP 400: {\"status\":{\"code\":\"40009\",\"message\":\"Unsupported function\"},\"result\":null}",
+      "tools": [
+        "resolve_company"
+      ],
+      "e40009_death": true,
+      "died": true,
+      "seconds": 5.8,
+      "prompt_tokens": 1190,
+      "completion_tokens": 32
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "label": "leakcheck",
+  "asked_at": "20260828_183737",
+  "rows": [
+    {
+      "run": 1,
+      "id": "Q01",
+      "question": "카카오의 2023년 사업보고서에서 당기 (연결)당기순이익은 얼마인가?",
+      "answer": "카카오의 2023년 사업보고서에서 당기 (연결)당기순이익은 **1,816,669,011,014원**이며, 이는 이미지의 '연결 포괄손익계산서' 부분에서 확인할 수 있습니다.\n\n(근거: 접수번호 20240418000375)\n\n※ 해당 섹션 전체는 18,684자입니다.",
+      "trace": "[1] list_filings({\"company\": \"카카오\", \"doc_subtype\": \"annual\", \"base_year\": 2023}) -> ok=True total=1\n[2] list_sections({\"doc_id\": \"periodic_20240418000375\"}) -> ok=True total=52\n[3] read_section({\"doc_id\": \"periodic_20240418000375\", \"assoc\": \"D-0-3-2-0\"}) -> ok=True \n[4] 도구 호출 없음 (stop) — 답변 생성\n소요 11.5s / 토큰 14952 (약 19.5원)",
+      "seconds": 11.5
+    }
+  ]
+}

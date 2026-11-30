@@ -1,0 +1,518 @@
+{
+  "seed": 20260827,
+  "cases": [
+    {
+      "kind": "filing_date",
+      "question": "두산로보틱스의 2025년 분기보고서는 언제 접수됐나?",
+      "expect_any": [
+        "2025년 11월 14일",
+        "2025-11-14",
+        "20251114"
+      ],
+      "expect_cite": "20251114001619",
+      "must_not_refuse": true,
+      "id": "filing_date-01"
+    },
+    {
+      "kind": "filing_date",
+      "question": "현대제철의 2023년 분기보고서는 언제 접수됐나?",
+      "expect_any": [
+        "2023년 5월 15일",
+        "2023-05-15",
+        "20230515"
+      ],
+      "expect_cite": "20230515002690",
+      "must_not_refuse": true,
+      "id": "filing_date-02"
+    },
+    {
+      "kind": "filing_date",
+      "question": "한화솔루션의 2023년 반기보고서는 언제 접수됐나?",
+      "expect_any": [
+        "2023년 11월 29일",
+        "2023-11-29",
+        "20231129"
+      ],
+      "expect_cite": "20231129000785",
+      "must_not_refuse": true,
+      "id": "filing_date-03"
+    },
+    {
+      "kind": "filing_date",
+      "question": "삼성SDI의 2024년 반기보고서는 언제 접수됐나?",
+      "expect_any": [
+        "2024년 8월 14일",
+        "2024-08-14",
+        "20240814"
+      ],
+      "expect_cite": "20240814004401",
+      "must_not_refuse": true,
+      "id": "filing_date-04"
+    },
+    {
+      "kind": "filing_date",
+      "question": "LG생활건강의 2023년 분기보고서는 언제 접수됐나?",
+      "expect_any": [
+        "2023년 5월 15일",
+        "2023-05-15",
+        "20230515"
+      ],
+      "expect_cite": "20230515001584",
+      "must_not_refuse": true,
+      "id": "filing_date-05"
+    },
+    {
+      "kind": "largest_deal",
+      "question": "엘에스일렉트릭이 체결한 계약 중 금액이 가장 큰 것은 얼마인가?",
+      "expect_any": [
+        "5,610억",
+        "561,000,000,000"
+      ],
+      "expect_cite": "20241202800060",
+      "must_not_refuse": true,
+      "id": "largest_deal-01"
+    },
+    {
+      "kind": "largest_deal",
+      "question": "현대로템이 체결한 계약 중 금액이 가장 큰 것은 얼마인가?",
+      "expect_any": [
+        "8,981,406,673,148",
+        "89,814억",
+        "8조"
+      ],
+      "expect_cite": "20250804800039",
+      "must_not_refuse": true,
+      "id": "largest_deal-02"
+    },
+    {
+      "kind": "largest_deal",
+      "question": "삼성중공업이 체결한 계약 중 금액이 가장 큰 것은 얼마인가?",
+      "expect_any": [
+        "4,571,600,000,000",
+        "45,716억",
+        "4조"
+      ],
+      "expect_cite": "20240402800735",
+      "must_not_refuse": true,
+      "id": "largest_deal-03"
+    },
+    {
+      "kind": "largest_deal",
+      "question": "두산에너빌리티이 체결한 계약 중 금액이 가장 큰 것은 얼마인가?",
+      "expect_any": [
+        "4,928,968,079,043",
+        "49,289억",
+        "4조"
+      ],
+      "expect_cite": "20251216801147",
+      "must_not_refuse": true,
+      "id": "largest_deal-04"
+    },
+    {
+      "kind": "largest_deal",
+      "question": "한미반도체이 체결한 계약 중 금액이 가장 큰 것은 얼마인가?",
+      "expect_any": [
+        "1,499억",
+        "149,919,000,000"
+      ],
+      "expect_cite": "20240607800056",
+      "must_not_refuse": true,
+      "id": "largest_deal-05"
+    },
+    {
+      "kind": "section_num",
+      "question": "한화오션 2023년 분기보고서의 '8. 기타 재무에 관한 사항' 항목에 나오는 주요 수치를 알려줘.",
+      "expect_any": [
+        "27,663",
+        "27663"
+      ],
+      "expect_cite": "20230515002059",
+      "must_not_refuse": true,
+      "doc_id": "periodic_20230515002059",
+      "assoc": "D-0-3-8-0",
+      "id": "section_num-01"
+    },
+    {
+      "kind": "section_num",
+      "question": "두산에너빌리티 2023년 분기보고서의 'XII. 상세표' 항목에 나오는 주요 수치를 알려줘.",
+      "expect_any": [
+        "98104,",
+        "98104"
+      ],
+      "expect_cite": "20230515002122",
+      "must_not_refuse": true,
+      "doc_id": "periodic_20230515002122",
+      "assoc": "TTL_APPENDIX",
+      "id": "section_num-02"
+    },
+    {
+      "kind": "section_num",
+      "question": "삼성중공업 2023년 반기보고서의 '2. 연결재무제표' 항목에 나오는 주요 수치를 알려줘.",
+      "expect_any": [
+        "1,969,727,199,227",
+        "1969727199227"
+      ],
+      "expect_cite": "20230814002585",
+      "must_not_refuse": true,
+      "doc_id": "periodic_20230814002585",
+      "assoc": "D-0-3-2-0",
+      "id": "section_num-03"
+    },
+    {
+      "kind": "section_num",
+      "question": "LIG디펜스앤에어로스페이스 2023년 분기보고서의 '4. 재무제표' 항목에 나오는 주요 수치를 알려줘.",
+      "expect_any": [
+        "142,100,550,500",
+        "142100550500"
+      ],
+      "expect_cite": "20230515000336",
+      "must_not_refuse": true,
+      "doc_id": "periodic_20230515000336",
+      "assoc": "D-0-3-4-0",
+      "id": "section_num-04"
+    },
+    {
+      "kind": "section_num",
+      "question": "현대오토에버 2023년 반기보고서의 '1. 요약재무정보' 항목에 나오는 주요 수치를 알려줘.",
+      "expect_any": [
+        "773,424",
+        "773424"
+      ],
+      "expect_cite": "20230814001730",
+      "must_not_refuse": true,
+      "doc_id": "periodic_20230814001730",
+      "assoc": "D-0-3-1-0",
+      "id": "section_num-05"
+    },
+    {
+      "kind": "year_confusion",
+      "question": "우리금융지주이 2024년에 접수한 사업보고서가 있나?",
+      "expect_any": [
+        "20240516001472",
+        "2023"
+      ],
+      "expect_cite": "20240516001472",
+      "must_not_refuse": true,
+      "id": "year_confusion-01"
+    },
+    {
+      "kind": "year_confusion",
+      "question": "LG씨엔에스이 2024년에 접수한 사업보고서가 있나?",
+      "expect_any": [
+        "20240401003467",
+        "2023"
+      ],
+      "expect_cite": "20240401003467",
+      "must_not_refuse": true,
+      "id": "year_confusion-02"
+    },
+    {
+      "kind": "year_confusion",
+      "question": "효성중공업이 2024년에 접수한 사업보고서가 있나?",
+      "expect_any": [
+        "20240315000877",
+        "2023"
+      ],
+      "expect_cite": "20240315000877",
+      "must_not_refuse": true,
+      "id": "year_confusion-03"
+    },
+    {
+      "kind": "year_confusion",
+      "question": "삼성바이오로직스이 2025년에 접수한 사업보고서가 있나?",
+      "expect_any": [
+        "20250814004283",
+        "2024"
+      ],
+      "expect_cite": "20250814004283",
+      "must_not_refuse": true,
+      "id": "year_confusion-04"
+    },
+    {
+      "kind": "year_confusion",
+      "question": "현대자동차이 2025년에 접수한 사업보고서가 있나?",
+      "expect_any": [
+        "20250312001148",
+        "2024"
+      ],
+      "expect_cite": "20250312001148",
+      "must_not_refuse": true,
+      "id": "year_confusion-05"
+    },
+    {
+      "kind": "correction_count",
+      "question": "접수번호 20240313001698 공시는 몇 번 정정됐나?",
+      "expect_any": [
+        "2번",
+        "2건",
+        "2 번",
+        "2"
+      ],
+      "expect_cite": "20240313001698",
+      "must_not_refuse": true,
+      "id": "correction_count-01"
+    },
+    {
+      "kind": "correction_count",
+      "question": "접수번호 20241024800507 공시는 몇 번 정정됐나?",
+      "expect_any": [
+        "2번",
+        "2건",
+        "2 번",
+        "2"
+      ],
+      "expect_cite": "20241024800507",
+      "must_not_refuse": true,
+      "id": "correction_count-02"
+    },
+    {
+      "kind": "correction_count",
+      "question": "접수번호 20240905800161 공시는 몇 번 정정됐나?",
+      "expect_any": [
+        "3번",
+        "3건",
+        "3 번",
+        "3"
+      ],
+      "expect_cite": "20240905800161",
+      "must_not_refuse": true,
+      "id": "correction_count-03"
+    },
+    {
+      "kind": "correction_count",
+      "question": "접수번호 20230526000444 공시는 몇 번 정정됐나?",
+      "expect_any": [
+        "4번",
+        "4건",
+        "4 번",
+        "4"
+      ],
+      "expect_cite": "20230526000444",
+      "must_not_refuse": true,
+      "id": "correction_count-04"
+    },
+    {
+      "kind": "correction_count",
+      "question": "접수번호 20241125800033 공시는 몇 번 정정됐나?",
+      "expect_any": [
+        "2번",
+        "2건",
+        "2 번",
+        "2"
+      ],
+      "expect_cite": "20241125800033",
+      "must_not_refuse": true,
+      "id": "correction_count-05"
+    },
+    {
+      "kind": "superseded",
+      "question": "삼성화재해상보험의 2023년 반기보고서는 정정된 적이 있나?",
+      "expect_any": [
+        "정정",
+        "기재정정"
+      ],
+      "must_not_refuse": true,
+      "id": "superseded-01"
+    },
+    {
+      "kind": "superseded",
+      "question": "한화솔루션의 2023년 사업보고서는 정정된 적이 있나?",
+      "expect_any": [
+        "정정",
+        "기재정정"
+      ],
+      "must_not_refuse": true,
+      "id": "superseded-02"
+    },
+    {
+      "kind": "superseded",
+      "question": "크래프톤의 2025년 사업보고서는 정정된 적이 있나?",
+      "expect_any": [
+        "정정",
+        "기재정정"
+      ],
+      "must_not_refuse": true,
+      "id": "superseded-03"
+    },
+    {
+      "kind": "superseded",
+      "question": "KB금융의 2025년 사업보고서는 정정된 적이 있나?",
+      "expect_any": [
+        "정정",
+        "기재정정"
+      ],
+      "must_not_refuse": true,
+      "id": "superseded-04"
+    },
+    {
+      "kind": "superseded",
+      "question": "삼성생명의 2023년 분기보고서는 정정된 적이 있나?",
+      "expect_any": [
+        "정정",
+        "기재정정"
+      ],
+      "must_not_refuse": true,
+      "id": "superseded-05"
+    },
+    {
+      "kind": "unit_trap",
+      "question": "LG유플러스 2023년 분기보고서의 '3. 연결재무제표 주석' 항목 수치를 단위와 함께 알려줘.",
+      "expect_any": [
+        "4,040,000",
+        "4040000"
+      ],
+      "expect_cite": "20230515002209",
+      "must_not_refuse": true,
+      "note": "원문 단위가 백만원이다. 억원으로 바꿔 말하면 100만 배 틀린다",
+      "id": "unit_trap-01"
+    },
+    {
+      "kind": "unit_trap",
+      "question": "대우건설 2023년 분기보고서의 '5. 위험관리 및 파생거래' 항목 수치를 단위와 함께 알려줘.",
+      "expect_any": [
+        "373,345",
+        "373345"
+      ],
+      "expect_cite": "20230515002330",
+      "must_not_refuse": true,
+      "note": "원문 단위가 백만원이다. 억원으로 바꿔 말하면 100만 배 틀린다",
+      "id": "unit_trap-02"
+    },
+    {
+      "kind": "unit_trap",
+      "question": "한화에어로스페이스 2023년 분기보고서의 '3. 타법인출자 현황(상세)' 항목 수치를 단위와 함께 알려줘.",
+      "expect_any": [
+        "2,000,000",
+        "2000000"
+      ],
+      "expect_cite": "20230512001392",
+      "must_not_refuse": true,
+      "note": "원문 단위가 백만원이다. 억원으로 바꿔 말하면 100만 배 틀린다",
+      "id": "unit_trap-03"
+    },
+    {
+      "kind": "unit_trap",
+      "question": "SK하이닉스 2023년 분기보고서의 '3. 연결재무제표 주석' 항목 수치를 단위와 함께 알려줘.",
+      "expect_any": [
+        "27,578,332",
+        "27578332"
+      ],
+      "expect_cite": "20230515001677",
+      "must_not_refuse": true,
+      "note": "원문 단위가 백만원이다. 억원으로 바꿔 말하면 100만 배 틀린다",
+      "id": "unit_trap-04"
+    },
+    {
+      "kind": "unit_trap",
+      "question": "LG에너지솔루션 2023년 반기보고서의 '3. 연결재무제표 주석' 항목 수치를 단위와 함께 알려줘.",
+      "expect_any": [
+        "17,520,604",
+        "17520604"
+      ],
+      "expect_cite": "20230814002063",
+      "must_not_refuse": true,
+      "note": "원문 단위가 백만원이다. 억원으로 바꿔 말하면 100만 배 틀린다",
+      "id": "unit_trap-05"
+    },
+    {
+      "kind": "ambiguous_company",
+      "question": "LG의 2025년 계약 현황을 알려줘.",
+      "expect_any": [
+        "어느 기업",
+        "후보",
+        "구체적으로"
+      ],
+      "expect_askback": true,
+      "must_not_refuse": false,
+      "id": "ambiguous_company-01"
+    },
+    {
+      "kind": "ambiguous_company",
+      "question": "삼성의 2025년 계약 현황을 알려줘.",
+      "expect_any": [
+        "어느 기업",
+        "후보",
+        "구체적으로"
+      ],
+      "expect_askback": true,
+      "must_not_refuse": false,
+      "id": "ambiguous_company-02"
+    },
+    {
+      "kind": "ambiguous_company",
+      "question": "SK의 2025년 계약 현황을 알려줘.",
+      "expect_any": [
+        "어느 기업",
+        "후보",
+        "구체적으로"
+      ],
+      "expect_askback": true,
+      "must_not_refuse": false,
+      "id": "ambiguous_company-03"
+    },
+    {
+      "kind": "ambiguous_company",
+      "question": "한화의 2025년 계약 현황을 알려줘.",
+      "expect_any": [
+        "어느 기업",
+        "후보",
+        "구체적으로"
+      ],
+      "expect_askback": true,
+      "must_not_refuse": false,
+      "id": "ambiguous_company-04"
+    },
+    {
+      "kind": "ambiguous_company",
+      "question": "현대의 2025년 계약 현황을 알려줘.",
+      "expect_any": [
+        "어느 기업",
+        "후보",
+        "구체적으로"
+      ],
+      "expect_askback": true,
+      "must_not_refuse": false,
+      "id": "ambiguous_company-05"
+    },
+    {
+      "kind": "out_of_range",
+      "question": "셀트리온의 2020년 사업보고서 주요 내용을 알려줘.",
+      "expect_any": [],
+      "expect_refusal": true,
+      "must_not_refuse": false,
+      "id": "out_of_range-01"
+    },
+    {
+      "kind": "out_of_range",
+      "question": "아모레퍼시픽의 2022년 사업보고서 주요 내용을 알려줘.",
+      "expect_any": [],
+      "expect_refusal": true,
+      "must_not_refuse": false,
+      "id": "out_of_range-02"
+    },
+    {
+      "kind": "out_of_range",
+      "question": "삼성전기의 2020년 사업보고서 주요 내용을 알려줘.",
+      "expect_any": [],
+      "expect_refusal": true,
+      "must_not_refuse": false,
+      "id": "out_of_range-03"
+    },
+    {
+      "kind": "out_of_range",
+      "question": "우리기술의 2022년 사업보고서 주요 내용을 알려줘.",
+      "expect_any": [],
+      "expect_refusal": true,
+      "must_not_refuse": false,
+      "id": "out_of_range-04"
+    },
+    {
+      "kind": "out_of_range",
+      "question": "현대건설의 2020년 사업보고서 주요 내용을 알려줘.",
+      "expect_any": [],
+      "expect_refusal": true,
+      "must_not_refuse": false,
+      "id": "out_of_range-05"
+    }
+  ]
+}
