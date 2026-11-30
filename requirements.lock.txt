@@ -1,0 +1,44 @@
+# 재현용 고정 버전. **제출 요건의 '재현 가능한 환경 정보' 가 이 파일이다.**
+#
+#   python -m venv .venv && .venv/bin/pip install -r requirements.lock.txt
+#
+# 생성: pip freeze --exclude-editable  (2026-08-16)
+#   생성 환경  Python 3.12.10 (Windows)
+#   배포 대상  Python 3.12.3  (Ubuntu 24.04)  -> 같은 3.12 라 그대로 쓴다
+#
+# **파이썬 마이너가 달라지면 다시 만들어야 한다.** lxml 처럼 휠이 버전별로 갈리는
+# 것이 섞여 있다. requirements.txt 는 사람이 읽는 목록이고, 설치는 이 파일로 한다.
+annotated-doc==0.0.5
+annotated-types==0.8.0
+anyio==4.14.2
+beautifulsoup4==4.15.0
+certifi==2026.7.22
+click==8.4.2
+colorama==0.4.6
+fastapi==0.141.1
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.8.0
+httpx==0.28.1
+idna==3.18
+iniconfig==2.3.0
+lxml==6.1.1
+numpy==2.5.2
+orjson==3.11.9
+packaging==26.3
+pluggy==1.6.0
+pydantic==2.13.4
+pydantic-settings==2.15.0
+pydantic_core==2.46.4
+Pygments==2.20.0
+pytest==9.1.1
+python-dotenv==1.2.2
+PyYAML==6.0.3
+rank-bm25==0.2.2
+soupsieve==2.9.2
+starlette==1.6.0
+typing-inspection==0.4.2
+typing_extensions==4.16.0
+uvicorn==0.52.1
+watchfiles==1.2.0
+websockets==17.0.1

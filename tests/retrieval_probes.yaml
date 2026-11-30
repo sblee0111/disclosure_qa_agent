@@ -1,0 +1,1571 @@
+# 검색 회귀·임베딩 판정용 주제 질의 세트
+#
+# **`goldset.yaml` 이 아니다. 별도 파일인 이유가 셋 있다.**
+#
+#   ① 여기는 CLOVA 를 안 탄다. `search_chunks` 의 상위 5에 정답 chunk_id 가 드는지만 본다.
+#      답변 문면은 안 본다
+#   ② `goldset.yaml` 은 공동 소유다. `test_goldset_answers.py` 가 `cases[:2]` 로
+#      **앞 두 건만** CLOVA 에 태우므로, 거기 앞쪽에 케이스를 넣으면 호출 대상이 바뀐다
+#   ③ 두 파일은 서로 참조하지 않는다. **DB 가 단일 진실**이고,
+#      `test_retrieval_probes_schema.py` 가 각 파일이 DB 와 갈리는지를 본다
+#
+# 쓰는 곳 — 검색 회귀(설계 §7) · 임베딩 도입 판정(#33 #1, 62,000원)
+#
+# ---------------------------------------------------------------------------
+# 케이스를 추가할 때 지킬 것
+# ---------------------------------------------------------------------------
+#
+# **① 질의를 먼저 쓰고 정답을 나중에 찾는다.**
+#     청크 본문을 보고 질의를 쓰면 그 청크의 어휘가 질의에 들어가고 BM25 가 당연히
+#     1위로 올린다. 그 세트로 "BM25 면 충분" 을 결론내면 순환이다.
+#     소재는 목차 제목(`chunks.title`)과 도메인 상식에서 가져온다 — 본문을 안 본다.
+#
+# **② ★정답 후보를 BM25 로 모으면 안 된다.★**
+#     판정 대상이 BM25 적중률인데 후보를 BM25 로 모으면 **BM25 가 못 찾는 정답은
+#     세트에 애초에 못 들어간다.** 순환이다. 순위가 없는 **전수 수집** 두 경로를 쓴다.
+#
+#         toc   목차 경로 — assoc·title·path 로 섹션을 고르고 그 섹션의 청크 전수
+#         like  문자열 전수 — `chunks.text LIKE` 를 표기 변형 여러 개로
+#                            (조사 결합형 · 띄어쓰기 · 한자/영문 병기)
+#
+#     둘의 합집합을 사람이 읽고 `answer_chunks` 를 확정한다. **한계**: `like` 는
+#     동의어를 놓친다(재현율 100%가 아니다). 그래서 쓴 표기를 `sources.like` 에
+#     남긴다 — 나중에 정답이 더 발견되면 집합에 추가할 수 있다.
+#
+#     **그 두 경로를 도는 도구가 있다** — `analysis/e06_probe_pick.py`.
+#     질의를 인자로 받아야 본문을 내주므로 위 ①의 순서가 인자 수준에서 지켜지고,
+#     BM25 를 안 탄다는 것을 파일 끝 assert 두 줄이 지킨다.
+#
+#         python analysis/e06_probe_pick.py <메뉴행> -q "<사람 질의>" -s "<주제어>"
+#         python analysis/e06_probe_pick.py <메뉴행> -q "…" -s "…" \
+#             --pick T1,T2 --id P-04 >> tests/retrieval_probes.yaml
+#
+#     메뉴는 `python analysis/e05_probe_menu.py` 가 만든다(본문이 한 글자도 없다).
+#
+# **③ 정답은 집합이다.** 골드셋 Q1 의 정답이 네 곳에 있었다. 단일 chunk_id 로 박으면
+#     다른 맞는 청크를 1위로 올린 것도 실패로 센다.
+#     판정은 **any-hit** — 정답 중 하나라도 상위 5에 들면 성공. 판정선을 세트에 굽지
+#     않으려고 `best_rank`(정답 중 최상위 순위)는 판정 코드가 원값으로 기록한다.
+#
+# **④ ★검색 질의에 기업명을 넣지 않는다.★**
+#     설계 §0 과 `search_chunks` SPEC 이 "기업명은 query 가 아니라 corp_code 필터" 로
+#     못박았다. 그래서 이 파일은 둘을 나눠 싣는다 —
+#
+#         question      사람이 하는 질의. 기업명이 들어간다
+#         search.query  툴에 넘길 주제어. 기업명이 들어가면 안 된다
+#         search.*      corp_code·base_year·doc_subtype 필터
+#
+#     필터가 상위 5를 바꾸므로 고정하지 않으면 재현이 안 된다.
+#     스키마 테스트가 `search.query` 에 기업 표기가 섞였는지 **`resolve_company` 와
+#     같은 매처로** 검사한다.
+#
+# **⑤ 도달성·인덱스 수록을 boolean 으로 안 박는다.**
+#     경계가 아직 안 정해졌다 — 순차 이어읽기 경계(`SEQ_PAGE_BUDGET`)는 B 실측 대기이고
+#     인덱스 문턱은 `preprocessing/11_build_index.MIN_CHARS` 가 단일 소스다.
+#     **원값만 싣고 판정 코드가 경계를 적용한다.** 문턱이 바뀌면 이 파일을 안 고쳐도
+#     판정이 따라 바뀐다. boolean 을 박으면 그 순간 조용히 낡는다.
+#
+#         sub_index           그 정답이 섹션의 몇 번째 청크인가
+#         assoc_total_chars   그 assoc 전체 글자수 (페이지 수 계산의 입력)
+#         n_chars             그 청크 글자수 (인덱스 수록 판정의 입력)
+#
+# **⑥ 인덱스 밖 케이스는 `out_of_index: true` 로 선언한다.**
+#     정답이 전부 `n_chars < MIN_CHARS` 면 BM25 인덱스에 아예 없어서 **임베딩을 붙여도
+#     못 찾는다.** 검색 방식의 실패가 아니라 모집단의 실패라 **구제율 분모에서 뺀다.**
+#     이 표시는 파생값이 아니라 **저자의 의도 선언**이고, 스키마 테스트가 선언과 실제
+#     `n_chars` 가 맞는지 대조한다. 판정 코드는 boolean 이 아니라 `n_chars` 로 계산한다.
+#     **판정 코드가 실제로 분모에서 빼는지 확인하려고 1~2건을 의도적으로 넣는다.**
+#     지금은 `P-41`·`P-42` 둘이다 — 정답이 "해당사항 없음"(29자)과 "분기보고서에는
+#     기재하지 아니하였습니다"(65자)라 인덱스에 원리적으로 없다.
+#
+# **⑦ 분모를 40으로 고정한다.**
+#     `status: ready` 인 케이스 중 `out_of_index` 가 아닌 것이 **40건**이 되게 잡는다.
+#     38~39로 줄면 실패율 Wilson 95% 상한이 20%p 문턱을 넘어 종결 갈래(A) 경계가
+#     무너진다(n=40 F=3 → 19.9%p / n=39 → 20.3%p / n=38 → 20.8%p).
+#     그래서 총 건수는 **40 + 인덱스밖 건수** = 42다.
+#
+# **⑧ `status`**
+#     ready    판정 대상. 지금 42건 전부가 이것이다
+#     example  스키마 예시. 판정 모집단에서 뺀다. **지금은 0건이다** —
+#              골격 단계에 두었던 두 건은 실제 케이스가 채워지면서 지웠다.
+#              가짜 질의를 판정 세트에 남길 이유가 없다
+#
+# ---------------------------------------------------------------------------
+# 필드
+# ---------------------------------------------------------------------------
+#   id              고유. 전후 대조의 키 — 임베딩 도입 전후로 같은 케이스를 잇는다
+#   status          ready | example
+#   question        사람 질의 (기업명 포함)
+#   search          툴에 그대로 넘길 인자. query 에 기업명이 없어야 한다
+#   answer_chunks   정답 집합. 원소마다 chunk_id 와 원값 메타를 같이 든다
+#                   (두 목록으로 나누면 chunk_id 로 맞추는 코드가 필요하고
+#                    한쪽만 고쳐 갈리는 자리가 생긴다)
+#   out_of_index    (선택) 정답이 전부 인덱스 밖이라는 선언.
+#                   ★도구가 자동으로 안 채운다★ — 사람이 `--out-of-index` 로
+#                   선언하고 도구가 DB 실측과 대조해 어긋나면 조각을 안 내고 죽는다.
+#                   자동으로 채우면 위 ⑥의 대조가 같은 소스에서 나온 두 값을 비교하게
+#                   되어 "인덱스 밖이라 생각했는데 고른 청크가 인덱스 안" 이 안 잡힌다
+#   sources         후보를 어떻게 모았는지. 재현·보강용.
+#                   **`analysis/e06_probe_pick.py` 가 채운다** — 손으로 적지 않는다
+#     toc             목차 경로로 잡은 assoc 목록
+#     like            **실제로 쓴** 문자열 낱말. 나중에 정답이 더 발견되면 여기서 재현한다
+#     like_skipped    흔해서 접은 낱말과 그 건수. 예: `{현황: 86}`
+#                     ★접은 것도 남긴다★ — 접힌 낱말이 정답을 가렸는지 나중에 잰다.
+#                     '현황' 은 한 문서 청크 228개 중 86개에 있어 변별력이 없다(실측)
+#     picked_from     정답을 어느 층에서 골랐나 `[toc|like]`. toc 면 목차로 고른 것이라
+#                     본문 어휘와 무관하고, like 뿐이면 낱말 일치로 고른 것이다.
+#                     ★사후 자기충족 검사의 입력★
+#     query_revised   (선택) 후보(본문)를 본 뒤 `search.query` 를 고쳤다는 표시.
+#                     본문을 본 뒤 질의가 바뀐 케이스라 판정에서 따로 본다
+#   note            사람이 왜 그 청크를 골랐는지
+#
+# ★스키마 테스트는 `sources` 를 안 본다.★ 모르는 키는 전부 조용히 통과한다(실측:
+# `answer_chunks` 원소 안·케이스 최상위·`sources` 안에 넣은 오타 키가 검사 11개를
+# 다 지났다). 그래서 `lke:` 같은 오타가 아무 데서도 안 잡힌다 — 손으로 적지 말고
+# 도구가 채우게 한다.
+
+- id: P-01
+  status: ready
+  question: 포스코이앤씨가 따낸 공사 수주 내역을 보고 싶어
+  search:
+    query: 공사 수주 내역
+    corp_code: "00155319"
+    base_year: 2024
+    doc_subtype: half
+  answer_chunks:
+    - chunk_id: periodic_20240814003519#L-0-2-4-L1#1
+      assoc: L-0-2-4-L1
+      sub_index: 1
+      n_chars: 6027
+      assoc_total_chars: 15547
+    - chunk_id: periodic_20240814003519#TTL_APPENDIX#5
+      assoc: TTL_APPENDIX
+      sub_index: 5
+      n_chars: 7993
+      assoc_total_chars: 68451
+    - chunk_id: periodic_20240814003519#TTL_APPENDIX#6
+      assoc: TTL_APPENDIX
+      sub_index: 6
+      n_chars: 9994
+      assoc_total_chars: 68451
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 수주
+    picked_from:
+      - like
+      - toc
+    like_skipped:
+      공사: 31
+      내역: 34
+  note: >
+    수주현황 상세표가 두 청크로 쪼개져 있어(1/2, 2/2) 둘 다 넣었다.
+    L-0-2-4-L1#1 은 본문 쪽 "수주잔고 5천억원 이상 계약 상세" 로, 같은 표 헤더를
+    갖는 같은 답이다. 정답이 두 자리에 있는 형태라 집합으로 둔다.
+
+- id: P-02
+  status: ready
+  question: LG유플러스가 파는 휴대폰 요금제 뭐 있음?
+  search:
+    query: 휴대폰 요금제
+    corp_code: "00231363"
+    base_year: 2024
+    doc_subtype: half
+  answer_chunks:
+    - chunk_id: periodic_20240814004590#L-0-2-2-L1#0
+      assoc: L-0-2-2-L1
+      sub_index: 0
+      n_chars: 6506
+      assoc_total_chars: 6506
+    - chunk_id: periodic_20240814004590#TTL_APPENDIX#4
+      assoc: TTL_APPENDIX
+      sub_index: 4
+      n_chars: 7980
+      assoc_total_chars: 91690
+    - chunk_id: periodic_20240814004590#TTL_APPENDIX#5
+      assoc: TTL_APPENDIX
+      sub_index: 5
+      n_chars: 5093
+      assoc_total_chars: 91690
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 휴대폰
+      - 요금제
+    picked_from:
+      - like
+      - toc
+  note: >
+    메뉴가 지목한 주제("주요 무선 요금제")는 자회사 LG헬로비전 것이다.
+    질의가 LG유플러스 본체 요금제를 묻고 있어 "4. 주요 모바일 요금제(상세)" 두
+    청크를 골랐다. L-0-2-2-L1#0 은 본문의 "(1) 주요 모바일 요금제" 서술로 같은 답이다.
+    메뉴 지목이 정답이 아닌 사례다.
+
+- id: P-03
+  status: ready
+  question: 신한지주가 2024년에 소송 당한 게 있나
+  search:
+    query: 소송 피소
+    corp_code: "00382199"
+    base_year: 2024
+    doc_subtype: quarter
+  answer_chunks:
+    - chunk_id: periodic_20240516001651#D-0-11-2-0#1
+      assoc: D-0-11-2-0
+      sub_index: 1
+      n_chars: 7973
+      assoc_total_chars: 30125
+    - chunk_id: periodic_20240516001651#D-0-11-2-0#2
+      assoc: D-0-11-2-0
+      sub_index: 2
+      n_chars: 9376
+      assoc_total_chars: 30125
+    - chunk_id: periodic_20240516001651#D-0-3-3-0#17
+      assoc: D-0-3-3-0
+      sub_index: 17
+      n_chars: 8178
+      assoc_total_chars: 166033
+    - chunk_id: periodic_20241114001711#D-0-11-2-0#1
+      assoc: D-0-11-2-0
+      sub_index: 1
+      n_chars: 7946
+      assoc_total_chars: 33574
+    - chunk_id: periodic_20241114001711#D-0-11-2-0#2
+      assoc: D-0-11-2-0
+      sub_index: 2
+      n_chars: 9992
+      assoc_total_chars: 33574
+    - chunk_id: periodic_20241114001711#D-0-3-3-0#18
+      assoc: D-0-3-3-0
+      sub_index: 18
+      n_chars: 9929
+      assoc_total_chars: 184089
+  sources:
+    toc:
+      - D-0-11-2-0
+    like:
+      - 소송
+      - 피소
+    picked_from:
+      - like
+      - toc
+  note: >
+    1분기·3분기 두 문서의 응소건 표(각 1/2·2/2, 1/3·2/3)와 연결재무제표 주석의
+    "계류중인 소송사건" 요약 둘을 넣었다. 후자가 피소 건수와 총 소송금액을 요약해
+    질의의 직접적인 답에 더 가깝다. 채무보증·충당부채 표에 "소송" 이 스친 청크는 뺐다.
+
+- id: P-04
+  status: ready
+  question: 한미약품이 2024년에 맺은 중요한 계약이 뭐 있나?
+  search:
+    query: 주요 계약 체결
+    corp_code: "00828497"
+    base_year: 2024
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20250318001206#L-0-2-6-L1#0
+      assoc: L-0-2-6-L1
+      sub_index: 0
+      n_chars: 7339
+      assoc_total_chars: 11765
+    - chunk_id: periodic_20250318001206#L-0-2-6-L1#1
+      assoc: L-0-2-6-L1
+      sub_index: 1
+      n_chars: 4426
+      assoc_total_chars: 11765
+    - chunk_id: periodic_20250318001206#TTL_APPENDIX#1
+      assoc: TTL_APPENDIX
+      sub_index: 1
+      n_chars: 9990
+      assoc_total_chars: 22982
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 체결
+    picked_from:
+      - like
+      - toc
+    like_skipped:
+      주요: 35
+      계약: 35
+  note: >
+    상세표의 "경영상의 주요계약(상세)" 과 본문 "6. 주요계약 및 연구개발활동" 의
+    라이선스아웃 총괄표 두 청크를 넣었다. 후자가 상세표를 직접 참조하고 있어 같은 답이다.
+    주석 "37. 우발부채 및 약정사항" 에도 기술이전 계약이 상세히 나오나 우발부채 서술
+    맥락이라 뺐다.
+
+- id: P-05
+  status: ready
+  question: 이마트가 국내에 갖고 있는 시설이 어디어디임
+  search:
+    query: 국내 시설 현황
+    corp_code: "00872984"
+    base_year: 2025
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20260318001024#TTL_APPENDIX#2
+      assoc: TTL_APPENDIX
+      sub_index: 2
+      n_chars: 7964
+      assoc_total_chars: 36854
+    - chunk_id: periodic_20260318001024#TTL_APPENDIX#3
+      assoc: TTL_APPENDIX
+      sub_index: 3
+      n_chars: 9983
+      assoc_total_chars: 36854
+    - chunk_id: periodic_20260318001024#TTL_APPENDIX#4
+      assoc: TTL_APPENDIX
+      sub_index: 4
+      n_chars: 3818
+      assoc_total_chars: 36854
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 국내
+      - 시설
+    picked_from:
+      - toc
+    like_skipped:
+      현황: 46
+  note: >
+    "국내설비 현황(상세)" 두 청크와 "5. 기타 영업용 설비(상세)" 를 넣었다.
+    후자도 시설을 묻는 질의의 답이다. 표 제목이 (1/3)·(2/3)으로 적혀 있으나 실제
+    청크는 둘이다 — 원문 표기와 청킹 결과가 다른 사례다.
+
+- id: P-06
+  status: ready
+  question: 삼성SDI에 2024년에 등기 안 된 임원이 누구임
+  search:
+    query: 등기되지 않은 임원
+    corp_code: "00126362"
+    base_year: 2024
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20250311001275#D-0-8-1-0#1
+      assoc: D-0-8-1-0
+      sub_index: 1
+      n_chars: 9951
+      assoc_total_chars: 20192
+    - chunk_id: periodic_20250311001275#D-0-8-1-0#2
+      assoc: D-0-8-1-0
+      sub_index: 2
+      n_chars: 375
+      assoc_total_chars: 20192
+  sources:
+    toc:
+      - D-0-8-1-0
+    like:
+      - 등기되지
+      - 않은
+      - 임원
+    picked_from:
+      - toc
+  note: >
+    미등기임원 명단표와 그 보수 현황 두 청크. 질의가 "누구임" 이라 명단이 본체다.
+    L 층 36행은 전부 노이즈다 — "등기되지" 가 0/94 로 안 걸리고 "않은" 이
+    회계 용어("손상되지 않은", "관측 가능하지 않은")를 대량으로 끌어왔다.
+    조사 결합형 낱말이 검색어로 위험하다는 사례다.
+
+- id: P-07
+  status: ready
+  question: 카카오 계열사들이 서로 지분을 얼마나 갖고 있나
+  search:
+    query: 계열사 지분 보유
+    corp_code: "00258801"
+    base_year: 2023
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20240418000375#D-0-9-0-0#1
+      assoc: D-0-9-0-0
+      sub_index: 1
+      n_chars: 7937
+      assoc_total_chars: 26179
+  sources:
+    toc:
+      - D-0-9-0-0
+    like:
+      - 계열사
+    picked_from:
+      - toc
+    like_skipped:
+      지분: 65
+      보유: 61
+  note: >
+    "계열회사 간 지분현황" 출자표 한 청크. 같은 assoc 의 다음 청크는 상호출자제한
+    기업집단 규제 설명이고, 앞 청크는 계열회사 현황 요약이라 둘 다 뺐다.
+    "지분"·"보유" 가 153청크 중 65·61개에 있어 접혔다 — 변별력이 없는 낱말이다.
+
+- id: P-08
+  status: ready
+  question: 현대로템은 해외 계열사 뭐 있어?
+  search:
+    query: 해외 계열사
+    corp_code: "00302926"
+    base_year: 2025
+    doc_subtype: half
+  answer_chunks:
+    - chunk_id: periodic_20250814004080#TTL_APPENDIX#1
+      assoc: TTL_APPENDIX
+      sub_index: 1
+      n_chars: 7951
+      assoc_total_chars: 31097
+    - chunk_id: periodic_20250814004080#TTL_APPENDIX#2
+      assoc: TTL_APPENDIX
+      sub_index: 2
+      n_chars: 7969
+      assoc_total_chars: 31097
+    - chunk_id: periodic_20250814004080#TTL_APPENDIX#3
+      assoc: TTL_APPENDIX
+      sub_index: 3
+      n_chars: 9542
+      assoc_total_chars: 31097
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 해외
+      - 계열사
+    picked_from:
+      - toc
+  note: >
+    "2-1. 해외계열회사 현황" 표 세 조각(1/3~3/3)이다. (1/3)이 든 청크는 제목이
+    "2. 계열회사 현황(상세)" 로 붙어 있어 제목만으로는 안 보인다 — 표 경계와 청크
+    경계가 어긋난 사례라 본문 미리보기로 확인해서 넣었다.
+
+- id: P-09
+  status: ready
+  question: 에코프로비엠이 갖고 있는 특허
+  search:
+    query: 보유 특허
+    corp_code: "01160363"
+    base_year: 2023
+    doc_subtype: half
+  answer_chunks:
+    - chunk_id: periodic_20230814002712#L-0-2-7-L1#0
+      assoc: L-0-2-7-L1
+      sub_index: 0
+      n_chars: 5045
+      assoc_total_chars: 5045
+    - chunk_id: periodic_20230814002712#TTL_APPENDIX#1
+      assoc: TTL_APPENDIX
+      sub_index: 1
+      n_chars: 9373
+      assoc_total_chars: 13730
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 보유
+      - 특허
+    picked_from:
+      - like
+      - toc
+  note: >
+    상세표의 특허 목록(발명 명칭·출원번호별)과 본문 "7. 기타 참고사항" 의
+    "가. 지식재산권 보유현황" 요약(특허 총계 등록 94건)을 넣었다.
+    질의가 "갖고 있는 특허" 라 목록과 총계 둘 다 답이다.
+
+- id: P-10
+  status: ready
+  question: 하이닉스의 23년 등기임원이 아닌 사람 누구임
+  search:
+    query: 비등기 임원
+    corp_code: "00164779"
+    base_year: 2023
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20240319000684#D-0-8-1-0#1
+      assoc: D-0-8-1-0
+      sub_index: 1
+      n_chars: 7970
+      assoc_total_chars: 21289
+    - chunk_id: periodic_20240319000684#D-0-8-1-0#2
+      assoc: D-0-8-1-0
+      sub_index: 2
+      n_chars: 9003
+      assoc_total_chars: 21289
+  sources:
+    toc:
+      - D-0-8-1-0
+    like:
+      - 비등기
+      - 임원
+    picked_from:
+      - toc
+  note: >
+    "(가) 미등기 임원" 명단표 두 조각. 같은 assoc 의 첫 청크("가. 임원 현황")는
+    등기임원을 포함한 전체 표라 질의(등기임원이 아닌 사람)와 결이 달라 뺐다.
+    "비등기" 가 109청크 중 0개다 — 공시 용어는 "미등기" 다. 사람이 쓰는 말과
+    문서 용어가 다른 사례이고, 그래서 T 층(목차)에서만 정답이 나온다.
+
+- id: P-11
+  status: ready
+  question: LG씨엔에스가 환율 때문에 맺어둔 계약이 있어?
+  search:
+    query: 환율 관련 계약
+    corp_code: "00139834"
+    base_year: 2023
+    doc_subtype: half
+  answer_chunks:
+    - chunk_id: periodic_20230814002337#L-0-2-5-L1#0
+      assoc: L-0-2-5-L1
+      sub_index: 0
+      n_chars: 1640
+      assoc_total_chars: 1640
+    - chunk_id: periodic_20230814002337#TTL_APPENDIX#4
+      assoc: TTL_APPENDIX
+      sub_index: 4
+      n_chars: 8692
+      assoc_total_chars: 36996
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 환율
+    picked_from:
+      - like
+      - toc
+    like_skipped:
+      관련: 35
+      계약: 26
+  note: >
+    "통화선도계약 현황(상세)" 표와 본문 "5. 위험관리 및 파생거래" 의
+    "환율변동에 따른 위험 헷지를 위해 통화선도계약을 체결" 서술을 넣었다.
+    ★상세표에는 "환율" 이 한 번도 안 나온다(x0).★ 사람 말("환율")과 문서 용어
+    ("통화선도")가 갈리는 자리라 목차 경로 없이는 못 찾는다.
+
+- id: P-12
+  status: ready
+  question: 현대모비스가 등록한 특허가 몇 개나 되나
+  search:
+    query: 등록 특허 건수
+    corp_code: "00164788"
+    base_year: 2023
+    doc_subtype: quarter
+  answer_chunks:
+    - chunk_id: periodic_20230515001771#L-0-2-7-L1#0
+      assoc: L-0-2-7-L1
+      sub_index: 0
+      n_chars: 9954
+      assoc_total_chars: 19095
+    - chunk_id: periodic_20230515001771#TTL_APPENDIX#2
+      assoc: TTL_APPENDIX
+      sub_index: 2
+      n_chars: 7991
+      assoc_total_chars: 47236
+    - chunk_id: periodic_20230515001771#TTL_APPENDIX#3
+      assoc: TTL_APPENDIX
+      sub_index: 3
+      n_chars: 7986
+      assoc_total_chars: 47236
+    - chunk_id: periodic_20230515001771#TTL_APPENDIX#4
+      assoc: TTL_APPENDIX
+      sub_index: 4
+      n_chars: 7810
+      assoc_total_chars: 47236
+    - chunk_id: periodic_20230515001771#TTL_APPENDIX#5
+      assoc: TTL_APPENDIX
+      sub_index: 5
+      n_chars: 7778
+      assoc_total_chars: 47236
+    - chunk_id: periodic_20230515001771#TTL_APPENDIX#6
+      assoc: TTL_APPENDIX
+      sub_index: 6
+      n_chars: 4262
+      assoc_total_chars: 47236
+    - chunk_id: periodic_20231114002284#TTL_APPENDIX#2
+      assoc: TTL_APPENDIX
+      sub_index: 2
+      n_chars: 7991
+      assoc_total_chars: 58461
+    - chunk_id: periodic_20231114002284#TTL_APPENDIX#3
+      assoc: TTL_APPENDIX
+      sub_index: 3
+      n_chars: 7986
+      assoc_total_chars: 58461
+    - chunk_id: periodic_20231114002284#TTL_APPENDIX#4
+      assoc: TTL_APPENDIX
+      sub_index: 4
+      n_chars: 7810
+      assoc_total_chars: 58461
+    - chunk_id: periodic_20231114002284#TTL_APPENDIX#5
+      assoc: TTL_APPENDIX
+      sub_index: 5
+      n_chars: 7778
+      assoc_total_chars: 58461
+    - chunk_id: periodic_20231114002284#TTL_APPENDIX#6
+      assoc: TTL_APPENDIX
+      sub_index: 6
+      n_chars: 7752
+      assoc_total_chars: 58461
+    - chunk_id: periodic_20231114002284#TTL_APPENDIX#7
+      assoc: TTL_APPENDIX
+      sub_index: 7
+      n_chars: 4574
+      assoc_total_chars: 58461
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 등록
+      - 특허
+      - 건수
+    picked_from:
+      - like
+      - toc
+  note: >
+    ★정답이 12건으로 이 세트에서 가장 많다.★ 특허권 상세표가 1분기 문서에서 다섯
+    조각, 3분기 문서에서 여섯 조각으로 쪼개져 있고 필터(quarter 2023)가 두 문서를
+    다 잡는다. 조각 전부가 답을 담으므로 any-hit 판정에서 성공하기 쉬운 케이스다 —
+    사실이 그러하므로 좁히지 않았다. L-0-2-7-L1#0 은 본문의 특허 건수 요약
+    (계 7,151)이라 "몇 개나 되나" 에 더 직접적인 답이다.
+
+- id: P-13
+  status: ready
+  question: CJ제일제당은 해외에 갖고 있는 회사 있어?
+  search:
+    query: 해외 보유 회사
+    corp_code: "00635134"
+    base_year: 2024
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20250321001604#D-0-9-0-0#1
+      assoc: D-0-9-0-0
+      sub_index: 1
+      n_chars: 7981
+      assoc_total_chars: 34933
+    - chunk_id: periodic_20250321001604#D-0-9-0-0#2
+      assoc: D-0-9-0-0
+      sub_index: 2
+      n_chars: 7990
+      assoc_total_chars: 34933
+    - chunk_id: periodic_20250321001604#D-0-9-0-0#3
+      assoc: D-0-9-0-0
+      sub_index: 3
+      n_chars: 7931
+      assoc_total_chars: 34933
+    - chunk_id: periodic_20250321001604#D-0-9-0-0#4
+      assoc: D-0-9-0-0
+      sub_index: 4
+      n_chars: 6780
+      assoc_total_chars: 34933
+  sources:
+    toc:
+      - D-0-9-0-0
+    like:
+      - 해외
+      - 보유
+    picked_from:
+      - toc
+    like_skipped:
+      회사: 109
+  note: >
+    "(2) 해외회사" 출자표 네 조각 전부. 모든 조각의 매치가 x1 로 낮다 — 표 본문이
+    회사명과 지분율뿐이라 "해외" 라는 낱말이 헤더에만 있다. LIKE 로는 거의 안 걸리고
+    목차로만 닿는 자리다.
+
+- id: P-14
+  status: ready
+  question: 삼성E&A가 갖고 있는 지식재산권이 뭐가 있나
+  search:
+    query: 지식재산권 보유
+    corp_code: "00126308"
+    base_year: 2023
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20240329003421#L-0-2-7-L1#0
+      assoc: L-0-2-7-L1
+      sub_index: 0
+      n_chars: 9935
+      assoc_total_chars: 12380
+    - chunk_id: periodic_20240329003421#TTL_APPENDIX#6
+      assoc: TTL_APPENDIX
+      sub_index: 6
+      n_chars: 5892
+      assoc_total_chars: 60091
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 지식재산권
+    picked_from:
+      - like
+      - toc
+    like_skipped:
+      보유: 37
+  note: >
+    상세표의 "지식재산권 보유현황(상세)" 와 본문 "7. 기타 참고사항" 의
+    "가. 지식재산권 현황 ... (1) 특허기술현황" 을 넣었다. P-09 와 같은 구조로
+    상세표와 본문 요약이 짝을 이룬다.
+
+- id: P-15
+  status: ready
+  question: 에스엠 그룹 회사들은 뭐 어떻게 얽혀 있음
+  search:
+    query: 그룹 회사 관계
+    corp_code: "00260930"
+    base_year: 2025
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20260317000781#D-0-9-0-0#0
+      assoc: D-0-9-0-0
+      sub_index: 0
+      n_chars: 8761
+      assoc_total_chars: 14548
+    - chunk_id: periodic_20260317000781#D-0-9-0-0#1
+      assoc: D-0-9-0-0
+      sub_index: 1
+      n_chars: 5787
+      assoc_total_chars: 14548
+  sources:
+    toc:
+      - D-0-9-0-0
+    like:
+      - 그룹
+    picked_from:
+      - toc
+    like_skipped:
+      회사: 65
+      관계: 49
+  note: >
+    "(4) 계통도" 두 청크. 첫 청크는 제목이 "IX. 계열회사 등에 관한 사항" 이지만
+    본문이 이미 계통도 표를 담고 있어 함께 넣었다. 질의가 "어떻게 얽혀 있음" 이라
+    계통도가 그 답이다.
+
+- id: P-16
+  status: ready
+  question: 한국항공우주가 아직 못 받은 대금이 있음? 있으면 이유가 뭐임
+  search:
+    query: 미수령 대금 사유
+    corp_code: "00309503"
+    base_year: 2025
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20260318001461#D-0-11-1-0#1
+      assoc: D-0-11-1-0
+      sub_index: 1
+      n_chars: 7942
+      assoc_total_chars: 20207
+    - chunk_id: periodic_20260318001461#D-0-11-1-0#2
+      assoc: D-0-11-1-0
+      sub_index: 2
+      n_chars: 2894
+      assoc_total_chars: 20207
+  sources:
+    toc:
+      - D-0-11-1-0
+    like:
+      - 미수령
+      - 대금
+      - 사유
+    picked_from:
+      - toc
+  note: >
+    "(2) 향후 추진계획 및 대금 미수령 사유" 표 두 조각(1/2, 2/2). 표 헤더에
+    "향후 추진계획"·"대금 미수령 사유" 두 열이 있어 질의의 두 물음에 한 표가 답한다.
+    (1/2)이 든 청크는 제목이 "나. 단일판매·공급계약체결 공시 관련 사항" 으로 붙어 있다.
+
+- id: P-17
+  status: ready
+  question: 세아베스틸지주 계열사끼리 출자한 비율이 어떻게 됨?
+  search:
+    query: 계열사 출자 비율
+    corp_code: "00106669"
+    base_year: 2026
+    doc_subtype: quarter
+  answer_chunks:
+    - chunk_id: periodic_20260515002787#D-0-9-0-0#0
+      assoc: D-0-9-0-0
+      sub_index: 0
+      n_chars: 9146
+      assoc_total_chars: 11695
+    - chunk_id: periodic_20260515002787#D-0-9-0-0#1
+      assoc: D-0-9-0-0
+      sub_index: 1
+      n_chars: 2549
+      assoc_total_chars: 11695
+  sources:
+    toc:
+      - D-0-9-0-0
+    like:
+      - 계열사
+      - 출자
+      - 비율
+    picked_from:
+      - toc
+  note: >
+    "(1) 상기 계열회사 간 출자 지분율 현황" 두 조각. 첫 청크는 기업집단 지정 서술로
+    시작하지만 출자표 앞부분을 담고 있어 함께 넣었다.
+
+- id: P-18
+  status: ready
+  question: 삼성전기가 2024년에 회계처리 방식을 바꾼 게 있는지 알려줘
+  search:
+    query: 회계처리 방식 변경
+    corp_code: "00126371"
+    base_year: 2024
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20250311001190#D-0-3-3-0#1
+      assoc: D-0-3-3-0
+      sub_index: 1
+      n_chars: 28390
+      assoc_total_chars: 157757
+  sources:
+    toc:
+      - D-0-3-3-0
+    like:
+      - 회계처리
+      - 방식
+      - 변경
+    picked_from:
+      - toc
+  note: >
+    "2. 재무제표 작성기준 및 회계정책의 변경 (연결)" 한 청크. 28,390자로 상한
+    12,000자를 크게 넘어 read_section 으로는 여러 페이지가 되는 자리다.
+    같은 assoc 의 나머지 15청크는 개별 주석이라 회계정책 변경과 무관하다.
+
+- id: P-19
+  status: ready
+  question: 크래프톤이 지분 투자한 회사들이 있음? 있으면 어디인지 좀 알려주라
+  search:
+    query: 지분 투자 회사
+    corp_code: "00760971"
+    base_year: 2025
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20260515002689#D-0-3-3-0#10
+      assoc: D-0-3-3-0
+      sub_index: 10
+      n_chars: 24148
+      assoc_total_chars: 262522
+  sources:
+    toc:
+      - D-0-3-3-0
+    like:
+      - 지분
+      - 투자
+      - 회사
+    picked_from:
+      - toc
+  note: >
+    "12. 관계기업, 공동기업투자 (연결)" 한 청크. 기업명·소유지분율·소재국 표가
+    질의의 답이다. ★sub_index 10 이라 순차 이어읽기로는 못 닿는 자리다★ —
+    후보가 107행으로 이 세트에서 가장 많았고 "지분"·"투자"·"회사" 셋 다
+    126청크 중 절반 이상에 있어 변별력이 거의 없다.
+
+- id: P-20
+  status: ready
+  question: 한전기술이 쓰는 주요 회계 기준이 뭐야?
+  search:
+    query: 주요 회계 기준
+    corp_code: "00159209"
+    base_year: 2025
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20260326001003#D-0-3-3-0#1
+      assoc: D-0-3-3-0
+      sub_index: 1
+      n_chars: 20096
+      assoc_total_chars: 134548
+    - chunk_id: periodic_20260326001003#D-0-3-3-0#13
+      assoc: D-0-3-3-0
+      sub_index: 13
+      n_chars: 1934
+      assoc_total_chars: 134548
+  sources:
+    toc:
+      - D-0-3-3-0
+    like:
+      - 주요
+      - 회계
+      - 기준
+    picked_from:
+      - toc
+  note: >
+    "4. 유의적인 회계정책 (연결)" 과 "41. 회계정책 및 회계추정의 변경 및 오류" 를
+    넣었다. 후자는 회계정책이 바뀐 부분이라 "쓰는 기준" 의 일부다.
+    ★첫 청크(제목 "3. 연결재무제표 주석")가 x87 로 매치가 가장 많은데 회사 개요라
+    답이 아니다★ — 매치 횟수만으로 고르면 틀리는 사례다.
+
+- id: P-21
+  status: ready
+  question: 현대로템 이사회가 어떻게 굴러가는지 알려줘
+  search:
+    query: 이사회 구성 운영
+    corp_code: "00302926"
+    base_year: 2026
+    doc_subtype: quarter
+  answer_chunks:
+    - chunk_id: periodic_20260515002876#L-0-2-7-L1#1
+      assoc: L-0-2-7-L1
+      sub_index: 1
+      n_chars: 18660
+      assoc_total_chars: 21002
+  sources:
+    toc:
+      - L-0-2-7-L1
+    like:
+      - 이사회
+      - 구성
+      - 운영
+    picked_from:
+      - toc
+  note: >
+    "VI. 이사회 등 회사의 기관에 관한 사항" 한 청크(18,660자). 같은 제목의 다음
+    청크는 60자짜리 꼬리라 인덱스 밖(MIN_CHARS 미만)이다 — 넣으면 out_of_index
+    판정이 헷갈리므로 뺐다.
+
+- id: P-22
+  status: ready
+  question: LG유플러스 이사회는 누가 있고 뭘 하나
+  search:
+    query: 이사회 구성 운영
+    corp_code: "00231363"
+    base_year: 2025
+    doc_subtype: half
+  answer_chunks:
+    - chunk_id: periodic_20250814001643#L-0-2-7-L1#3
+      assoc: L-0-2-7-L1
+      sub_index: 3
+      n_chars: 9177
+      assoc_total_chars: 37074
+  sources:
+    toc:
+      - L-0-2-7-L1
+    like:
+      - 이사회
+    picked_from:
+      - toc
+    like_skipped:
+      구성: 24
+      운영: 23
+  note: >
+    "VI. 이사회 등 회사의 기관에 관한 사항" 한 청크. 같은 assoc 앞쪽 세 청크는
+    "7. 기타 참고사항" 사업 서술이라 뺐다. sub_index 3 이라 첫 페이지만 읽으면
+    못 닿는 자리다.
+
+- id: P-23
+  status: ready
+  question: CJ제일제당이 다른 회사에 출자한 게 있음?
+  search:
+    query: 타법인 출자
+    corp_code: "00635134"
+    base_year: 2025
+    doc_subtype: half
+  answer_chunks:
+    - chunk_id: periodic_20250814002788#TTL_APPENDIX#5
+      assoc: TTL_APPENDIX
+      sub_index: 5
+      n_chars: 7983
+      assoc_total_chars: 63114
+    - chunk_id: periodic_20250814002788#TTL_APPENDIX#6
+      assoc: TTL_APPENDIX
+      sub_index: 6
+      n_chars: 9988
+      assoc_total_chars: 63114
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 타법인
+      - 출자
+    picked_from:
+      - toc
+  note: >
+    "3. 타법인출자 현황(상세)" 두 조각(1/2, 2/2). 같은 assoc 의 앞쪽 다섯 청크는
+    연결대상 종속회사 현황이라 출자와 다른 표다.
+
+- id: P-24
+  status: ready
+  question: 에스엠 계열사가 어디어디 있나
+  search:
+    query: 계열회사 목록
+    corp_code: "00260930"
+    base_year: 2023
+    doc_subtype: half
+  answer_chunks:
+    - chunk_id: periodic_20230811002201#TTL_APPENDIX#1
+      assoc: TTL_APPENDIX
+      sub_index: 1
+      n_chars: 9970
+      assoc_total_chars: 20146
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 계열회사
+      - 목록
+    picked_from:
+      - toc
+  note: >
+    "2. 계열회사 현황(상세)" 한 청크. 매치가 x2 뿐이다 — 표 본문이 회사명 나열이라
+    "계열회사" 가 헤더에만 있다. P-13 과 같은 형태로 목차 경로가 유일한 길이다.
+
+- id: P-25
+  status: ready
+  question: 삼성전기 임직원이 몇 명이나 되나
+  search:
+    query: 임원 직원 인원
+    corp_code: "00126371"
+    base_year: 2025
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20260310003071#D-0-8-1-0#0
+      assoc: D-0-8-1-0
+      sub_index: 0
+      n_chars: 3380
+      assoc_total_chars: 14026
+    - chunk_id: periodic_20260310003071#D-0-8-1-0#1
+      assoc: D-0-8-1-0
+      sub_index: 1
+      n_chars: 9956
+      assoc_total_chars: 14026
+    - chunk_id: periodic_20260310003071#D-0-8-1-0#2
+      assoc: D-0-8-1-0
+      sub_index: 2
+      n_chars: 690
+      assoc_total_chars: 14026
+  sources:
+    toc:
+      - D-0-8-1-0
+    like:
+      - 임원
+      - 직원
+      - 인원
+    picked_from:
+      - toc
+  note: >
+    "1. 임원 및 직원 등의 현황" 세 청크 전부. 임원 현황·직원 현황·보수 요약이
+    이어져 있어 "몇 명" 의 답이 셋에 나뉘어 있다.
+
+- id: P-26
+  status: ready
+  question: 케이티가 투자한 다른 법인이 뭐가 있어?
+  search:
+    query: 타법인 출자
+    corp_code: "00190321"
+    base_year: 2025
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20260323001553#TTL_APPENDIX#2
+      assoc: TTL_APPENDIX
+      sub_index: 2
+      n_chars: 9946
+      assoc_total_chars: 81056
+    - chunk_id: periodic_20260323001553#TTL_APPENDIX#3
+      assoc: TTL_APPENDIX
+      sub_index: 3
+      n_chars: 8487
+      assoc_total_chars: 81056
+  sources:
+    toc:
+      - TTL_APPENDIX
+    like:
+      - 타법인
+      - 출자
+    picked_from:
+      - toc
+  note: >
+    "3. 타법인출자 현황(상세)" 과 그 이어지는 조각("가. 타법인출자 현황 (2/2)").
+    같은 assoc 의 나머지는 연구개발 실적이라 x0 이다.
+
+- id: P-27
+  status: ready
+  question: 신한지주 임직원 현황 좀 보여줘
+  search:
+    query: 임원 직원 인원
+    corp_code: "00382199"
+    base_year: 2024
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20250318000993#D-0-8-1-0#0
+      assoc: D-0-8-1-0
+      sub_index: 0
+      n_chars: 5533
+      assoc_total_chars: 17233
+    - chunk_id: periodic_20250318000993#D-0-8-1-0#1
+      assoc: D-0-8-1-0
+      sub_index: 1
+      n_chars: 9793
+      assoc_total_chars: 17233
+    - chunk_id: periodic_20250318000993#D-0-8-1-0#2
+      assoc: D-0-8-1-0
+      sub_index: 2
+      n_chars: 1907
+      assoc_total_chars: 17233
+  sources:
+    toc:
+      - D-0-8-1-0
+    like:
+      - 임원
+      - 직원
+      - 인원
+    picked_from:
+      - toc
+  note: >
+    "1. 임원 및 직원 등의 현황" 세 청크 전부. P-25 와 같은 구조이고 기업만 다르다 —
+    같은 주제를 다른 기업에서 재는 반복 주제 케이스다.
+
+- id: P-28
+  status: ready
+  question: 엔씨소프트 직원이 몇 명임
+  search:
+    query: 임원 직원 인원
+    corp_code: "00261443"
+    base_year: 2023
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20240322000989#D-0-8-1-0#0
+      assoc: D-0-8-1-0
+      sub_index: 0
+      n_chars: 2547
+      assoc_total_chars: 11769
+    - chunk_id: periodic_20240322000989#D-0-8-1-0#1
+      assoc: D-0-8-1-0
+      sub_index: 1
+      n_chars: 9222
+      assoc_total_chars: 11769
+  sources:
+    toc:
+      - D-0-8-1-0
+    like:
+      - 임원
+      - 직원
+      - 인원
+    picked_from:
+      - toc
+  note: >
+    "1. 임원 및 직원 등의 현황" 두 청크. ★질의에 "엔씨소프트" 라고 썼는데
+    코퍼스의 기업명은 "NC" 다★ — 사람이 부르는 이름과 등록 상호가 다른 경우이고,
+    그래서 기업명이 query 가 아니라 corp_code 필터여야 한다는 것을 보여준다.
+
+- id: P-29
+  status: ready
+  question: LG씨엔에스가 쓰는 회계 방식이 뭐야
+  search:
+    query: 중요한 회계정책
+    corp_code: "00139834"
+    base_year: 2025
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20260316000832#D-0-3-3-0#1
+      assoc: D-0-3-3-0
+      sub_index: 1
+      n_chars: 40088
+      assoc_total_chars: 205747
+    - chunk_id: periodic_20260316000832#D-0-3-3-0#2
+      assoc: D-0-3-3-0
+      sub_index: 2
+      n_chars: 9896
+      assoc_total_chars: 205747
+  sources:
+    toc:
+      - D-0-3-3-0
+    like:
+      - 중요한
+      - 회계정책
+    picked_from:
+      - toc
+  note: >
+    "2. 중요한 회계정책 (연결)" 두 청크. ★첫 청크가 40,088자로 이 세트에서 가장 큰
+    정답이다★ — 상한 12,000자의 3.3배라 read_section 으로 네 페이지가 된다.
+
+- id: P-30
+  status: ready
+  question: 네이버 회계정책 어떻게 되어 있나
+  search:
+    query: 중요한 회계정책
+    corp_code: "00266961"
+    base_year: 2024
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20250318000645#D-0-3-5-0#1
+      assoc: D-0-3-5-0
+      sub_index: 1
+      n_chars: 16693
+      assoc_total_chars: 165124
+  sources:
+    toc:
+      - D-0-3-5-0
+    like:
+      - 중요한
+      - 회계정책
+    picked_from:
+      - toc
+  note: >
+    "2. 중요한 회계정책" 한 청크. P-29 와 같은 주제이고 기업만 다르다.
+    같은 assoc 의 나머지 17청크는 개별 주석이라 매치가 대부분 x0 이다.
+
+- id: P-31
+  status: ready
+  question: 포스코홀딩스가 갖고 있는 땅이랑 건물이 얼마어치나 되나
+  search:
+    query: 유형자산 토지 건물
+    corp_code: "00155319"
+    base_year: 2026
+    doc_subtype: quarter
+  answer_chunks:
+    - chunk_id: periodic_20260515000988#D-0-3-3-0#3
+      assoc: D-0-3-3-0
+      sub_index: 3
+      n_chars: 10000
+      assoc_total_chars: 124997
+  sources:
+    toc:
+      - D-0-3-3-0
+    like:
+      - 유형자산
+      - 토지
+      - 건물
+    picked_from:
+      - toc
+  note: >
+    "12. 유형자산 (연결)" 한 청크. 질의가 "땅이랑 건물" 이라는 일상어인데 문서
+    용어는 "토지"·"건물" 이고 상위 항목이 "유형자산" 이다. 그 매핑이 검색어에서
+    이뤄져야 하는 자리다.
+
+- id: P-32
+  status: ready
+  question: 한화오션은 환율이나 금리 위험을 어떻게 관리함?
+  search:
+    query: 재무위험 관리
+    corp_code: "00111704"
+    base_year: 2023
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20240328000773#D-0-3-3-0#5
+      assoc: D-0-3-3-0
+      sub_index: 5
+      n_chars: 10000
+      assoc_total_chars: 233074
+    - chunk_id: periodic_20240328000773#D-0-3-3-0#6
+      assoc: D-0-3-3-0
+      sub_index: 6
+      n_chars: 9975
+      assoc_total_chars: 233074
+  sources:
+    toc:
+      - D-0-3-3-0
+    like:
+      - 재무위험
+    picked_from:
+      - toc
+    like_skipped:
+      관리: 48
+  note: >
+    "4. 재무위험관리 (연결)" 두 청크. ★"3. 중요한 회계추정 및 가정" 청크가 x35 로
+    매치가 많지만 답이 아니다★ — 회계추정 서술에 위험 관련 어휘가 섞여 있을 뿐이다.
+    매치 횟수와 정답이 갈리는 사례다.
+
+- id: P-33
+  status: ready
+  question: 기아가 빌린 돈이 얼마나 되나
+  search:
+    query: 차입금 잔액
+    corp_code: "00106641"
+    base_year: 2025
+    doc_subtype: half
+  answer_chunks:
+    - chunk_id: periodic_20250814003814#D-0-3-3-0#2
+      assoc: D-0-3-3-0
+      sub_index: 2
+      n_chars: 10000
+      assoc_total_chars: 91767
+  sources:
+    toc:
+      - D-0-3-3-0
+    like:
+      - 차입금
+      - 잔액
+    picked_from:
+      - toc
+  note: >
+    "10. 차입금 (연결)" 한 청크. 질의의 "빌린 돈" 이 문서에서는 "차입금" 이다.
+    매치 x52 로 같은 assoc 안에서 가장 높아 어휘와 정답이 일치하는 쉬운 케이스다.
+
+- id: P-34
+  status: ready
+  question: 현대오토에버가 계열사랑 거래한 내역 좀
+  search:
+    query: 특수관계자 거래
+    corp_code: "00362441"
+    base_year: 2024
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20250317000930#D-0-3-5-0#13
+      assoc: D-0-3-5-0
+      sub_index: 13
+      n_chars: 7951
+      assoc_total_chars: 157987
+    - chunk_id: periodic_20250317000930#D-0-3-5-0#14
+      assoc: D-0-3-5-0
+      sub_index: 14
+      n_chars: 5575
+      assoc_total_chars: 157987
+    - chunk_id: periodic_20250317000930#D-0-3-5-0#15
+      assoc: D-0-3-5-0
+      sub_index: 15
+      n_chars: 7945
+      assoc_total_chars: 157987
+    - chunk_id: periodic_20250317000930#D-0-3-5-0#16
+      assoc: D-0-3-5-0
+      sub_index: 16
+      n_chars: 10000
+      assoc_total_chars: 157987
+    - chunk_id: periodic_20250317000930#D-0-3-5-0#17
+      assoc: D-0-3-5-0
+      sub_index: 17
+      n_chars: 1164
+      assoc_total_chars: 157987
+  sources:
+    toc:
+      - D-0-3-5-0
+    like:
+      - 특수관계자
+    picked_from:
+      - toc
+    like_skipped:
+      거래: 37
+  note: >
+    "36. 특수관계자" 다섯 조각 전부. ★sub_index 13~17 이라 순차 이어읽기로는
+    한참 뒤에야 닿는 자리다.★ "35. 우발부채 및 약정사항" 청크가 x192 로 매치가
+    많지만 다른 주제라 뺐다. 질의의 "계열사랑 거래" 가 문서에서는 "특수관계자" 다.
+
+- id: P-35
+  status: ready
+  question: LG이노텍이 가진 무형자산이 뭐임
+  search:
+    query: 무형자산 내역
+    corp_code: "00105961"
+    base_year: 2024
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20250318001384#D-0-3-5-0#8
+      assoc: D-0-3-5-0
+      sub_index: 8
+      n_chars: 9999
+      assoc_total_chars: 147290
+  sources:
+    toc:
+      - D-0-3-5-0
+    like:
+      - 무형자산
+    picked_from:
+      - toc
+    like_skipped:
+      내역: 39
+  note: >
+    "11.2 무형자산" 한 청크. 바로 앞 청크가 "11.1 유형자산" 이고 x54 로 매치가
+    두 배 넘게 높다 — 번호와 제목이 비슷해 헷갈리기 쉬운 자리라 제목으로 갈랐다.
+
+- id: P-36
+  status: ready
+  question: 아모레퍼시픽 재고가 얼마나 쌓여 있나
+  search:
+    query: 재고자산 잔액
+    corp_code: "00583424"
+    base_year: 2025
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20260318000785#D-0-3-3-0#4
+      assoc: D-0-3-3-0
+      sub_index: 4
+      n_chars: 10000
+      assoc_total_chars: 178040
+  sources:
+    toc:
+      - D-0-3-3-0
+    like:
+      - 재고자산
+      - 잔액
+    picked_from:
+      - toc
+  note: >
+    "8. 재고자산 (연결)" 한 청크. "7-1. 금융자산" 청크가 x27 로 매치가 더 높지만
+    다른 주제다. 질의의 "재고" 가 문서에서는 "재고자산" 이라 접미가 붙는다.
+
+- id: P-37
+  status: ready
+  question: LG생활건강 현금이 어디로 들어오고 나갔나
+  search:
+    query: 현금흐름
+    corp_code: "00356370"
+    base_year: 2025
+    doc_subtype: half
+  answer_chunks:
+    - chunk_id: periodic_20250814002650#D-0-3-5-0#9
+      assoc: D-0-3-5-0
+      sub_index: 9
+      n_chars: 9996
+      assoc_total_chars: 103499
+  sources:
+    toc:
+      - D-0-3-5-0
+    like:
+      - 현금흐름
+    picked_from:
+      - toc
+  note: >
+    "37. 현금흐름표" 한 청크. "39. 재무위험관리" 청크가 x32 로 매치가 세 배 높은데
+    유동성위험 서술에 현금흐름 어휘가 많아서다. 답이 아니라 뺐다.
+
+- id: P-38
+  status: ready
+  question: 고려아연이 쌓아둔 이익잉여금이 얼마임
+  search:
+    query: 이익잉여금
+    corp_code: "00102858"
+    base_year: 2023
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20240328001400#D-0-3-5-0#11
+      assoc: D-0-3-5-0
+      sub_index: 11
+      n_chars: 9949
+      assoc_total_chars: 168349
+  sources:
+    toc:
+      - D-0-3-5-0
+    like:
+      - 이익잉여금
+    picked_from:
+      - toc
+  note: >
+    "28. 이익잉여금" 한 청크. "24. 종업원급여" 청크가 x46 으로 매치가 두 배 이상
+    높은데 퇴직급여 관련 서술에 잉여금 어휘가 섞여서다. 제목으로 갈랐다.
+
+- id: P-39
+  status: ready
+  question: 엘에스일렉트릭이 잡아둔 충당부채가 뭐가 있나
+  search:
+    query: 충당부채 내역
+    corp_code: "00105855"
+    base_year: 2024
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20250317000918#D-0-3-5-0#8
+      assoc: D-0-3-5-0
+      sub_index: 8
+      n_chars: 9989
+      assoc_total_chars: 210353
+  sources:
+    toc:
+      - D-0-3-5-0
+    like:
+      - 충당부채
+    picked_from:
+      - toc
+    like_skipped:
+      내역: 48
+  note: >
+    "17. 충당부채" 한 청크. "14. 종속기업" 청크가 x41 로 매치가 세 배 높지만
+    다른 주제다. 같은 assoc 이 22청크로 커서 노이즈가 많은 자리다.
+
+- id: P-40
+  status: ready
+  question: 한전기술 비용이 어디에 얼마나 들어갔나
+  search:
+    query: 비용 성격별 분류
+    corp_code: "00159209"
+    base_year: 2024
+    doc_subtype: annual
+  answer_chunks:
+    - chunk_id: periodic_20250814001076#D-0-3-5-0#10
+      assoc: D-0-3-5-0
+      sub_index: 10
+      n_chars: 10000
+      assoc_total_chars: 129416
+  sources:
+    toc:
+      - D-0-3-5-0
+    like:
+      - 성격별
+    picked_from:
+      - toc
+    like_skipped:
+      비용: 30
+      분류: 28
+  note: >
+    "34. 비용의 성격별 분류" 한 청크. "비용"·"분류" 가 87청크 중 30·28개에 있어
+    접혔고 "성격별" 만 남았다 — 흔한 낱말을 접는 규칙이 실제로 후보를 좁힌 사례다.
+    "30. 금융수익 및 금융원가" 청크가 x27 로 매치가 더 높지만 다른 주제다.
+
+- id: P-41
+  status: ready
+  out_of_index: true
+  question: 한미반도체가 대주주랑 거래한 게 있나
+  search:
+    query: 대주주 거래 내용
+    corp_code: "00161383"
+    base_year: 2023
+    doc_subtype: quarter
+  answer_chunks:
+    - chunk_id: periodic_20230512000911#D-0-10-0-0#0
+      assoc: D-0-10-0-0
+      sub_index: 0
+      n_chars: 29
+      assoc_total_chars: 29
+    - chunk_id: periodic_20231114002269#D-0-10-0-0#0
+      assoc: D-0-10-0-0
+      sub_index: 0
+      n_chars: 29
+      assoc_total_chars: 29
+  sources:
+    toc:
+      - D-0-10-0-0
+    like:
+      - 대주주
+    picked_from:
+      - toc
+    like_skipped:
+      거래: 33
+      내용: 35
+  note: >
+    ★인덱스 밖 케이스다. 판정 코드가 구제율 분모에서 빼는지 확인하는 용도다.★
+    정답이 "X. 대주주 등과의 거래내용 - 해당사항 없음" 29자이고 1분기·3분기 두
+    문서에 똑같이 있다. MIN_CHARS(100) 미만이라 BM25 인덱스에 아예 없어
+    임베딩을 붙여도 못 찾는다. 그런데 이것이 질의의 정확한 답이다 —
+    지표 ⑦(정보한계 대응)이 보는 종류의 답이 인덱스 밖에 있다.
+
+- id: P-42
+  status: ready
+  out_of_index: true
+  question: SK하이닉스가 제재받은 적 있어?
+  search:
+    query: 제재 조치 내역
+    corp_code: "00164779"
+    base_year: 2023
+    doc_subtype: quarter
+  answer_chunks:
+    - chunk_id: periodic_20230515001677#D-0-11-3-0#0
+      assoc: D-0-11-3-0
+      sub_index: 0
+      n_chars: 65
+      assoc_total_chars: 65
+    - chunk_id: periodic_20231114002574#D-0-11-3-0#0
+      assoc: D-0-11-3-0
+      sub_index: 0
+      n_chars: 65
+      assoc_total_chars: 65
+  sources:
+    toc:
+      - D-0-11-3-0
+    like:
+      - 제재
+      - 조치
+    picked_from:
+      - toc
+    like_skipped:
+      내역: 44
+  note: >
+    ★인덱스 밖 케이스다. P-41 과 같은 용도다.★
+    정답이 "3. 제재 등과 관련된 사항 ※ 기업공시서식 작성기준에 따라 분기보고서에는
+    본 항목을 기재하지 아니하였습니다." 65자이고 두 문서에 똑같이 있다.
+    P-41 이 "해당사항 없음"(사실이 없다)이라면 이쪽은 "이 보고서에는 안 적었다"
+    (자료가 없다)라 정보한계의 종류가 다르다. 둘을 같이 두면 판정 코드가 그
+    구분을 안 하고 분모에서 빼는지도 확인된다.
